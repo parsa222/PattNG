@@ -199,12 +199,15 @@ class CoreConfigManagerTest {
         val test = configOf(
             checkNotNull(CoreOutboundBuilder.convert(tlsProfile(null))),
             checkNotNull(CoreOutboundBuilder.convert(tlsProfile(DEFAULT_DECOY222))),
+            // The switch replaced this profile's oob in the session; the test measures it with its own oob.
+            checkNotNull(CoreOutboundBuilder.convert(tlsProfile("oob.0"))),
         )
         CoreConfigManager::class.java.getDeclaredMethod("postProcessForSpeedtest", V2rayConfig::class.java)
             .apply { isAccessible = true }.invoke(CoreConfigManager, test)
 
         assertNull(test.outbounds[0].streamSettings!!.sockopt?.dialMode)
         assertEquals(DEFAULT_DECOY222, test.outbounds[1].streamSettings!!.sockopt?.dialMode)
+        assertEquals("oob.0", test.outbounds[2].streamSettings!!.sockopt?.dialMode)
     }
 
     @Test

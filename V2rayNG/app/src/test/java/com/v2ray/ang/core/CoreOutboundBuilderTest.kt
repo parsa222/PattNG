@@ -673,10 +673,29 @@ class CoreOutboundBuilderTest {
     }
 
     @Test
-    fun globalMirageSniSkipsAProfileWithADialMode() = withMirageSniSettings {
-        assertEquals("oob.0", convertMirageProfile(dialMode = "oob.0").sockopt?.dialMode)
+    fun globalMirageSniReplacesAProfileOobOrTtlDialModeButKeepsItsDecoy222() = withMirageSniSettings {
+        // The core refuses Decoy222 beside oob or ttl, so the switch wins over them.
+        assertEquals(DEFAULT_DECOY222, convertMirageProfile(dialMode = "oob.0").sockopt?.dialMode)
+        assertEquals(DEFAULT_DECOY222, convertMirageProfile(dialMode = "ttl.1,10").sockopt?.dialMode)
+        val own = "Decoy222.fullhello.auto.example.com"
+        assertEquals(own, convertMirageProfile(dialMode = own).sockopt?.dialMode)
         // A blank dialMode is none, as applyDialMode reads it.
         assertEquals(DEFAULT_DECOY222, convertMirageProfile(dialMode = " ").sockopt?.dialMode)
+    }
+
+    @Test
+    fun removingGlobalMirageSniGivesBackTheDialModeItReplaced() = withMirageSniSettings {
+        val outbound = checkNotNull(CoreOutboundBuilder.convert(ProfileItem.create(EConfigType.VLESS).apply {
+            server = "192.0.2.1"
+            serverPort = "443"
+            security = AppConfig.TLS
+            sni = "example.com"
+            dialMode = "oob.0"
+        }))
+        assertEquals(DEFAULT_DECOY222, outbound.streamSettings?.sockopt?.dialMode)
+        CoreOutboundBuilder.removeGlobalMirageSni(outbound)
+        assertEquals("oob.0", outbound.streamSettings?.sockopt?.dialMode)
+        assertFalse(JsonUtil.toJson(outbound).contains("globalDecoy222"))
     }
 
     @Test

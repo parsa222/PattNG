@@ -55,12 +55,15 @@ object CoreOutboundBuilder {
 
     /**
      * Adds the global Decoy222 dialMode to outbounds with stream settings. The core only acts on TCP dials whose
-     * first write is a ClientHello. An explicit profile dialMode wins, and an Aether outbound only dials loopback.
+     * first write is a ClientHello. It replaces a profile's oob or ttl dialMode, which the core refuses beside it, and
+     * keeps a profile's own Decoy222. An Aether outbound only dials loopback.
      * WireGuard outbounds without stream settings stay that way.
      */
     internal fun applyGlobalMirageSni(outbound: OutboundBean, profileItem: ProfileItem) {
         if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_MIRAGE_SNI_ENABLED, false)) return
-        if (!profileItem.dialMode.isNullOrBlank() || profileItem.configType == EConfigType.AETHER) return
+        // A profile's own Decoy222 wins; its oob or ttl gives way, as the core refuses them beside Decoy222.
+        val own = profileItem.dialMode.nullIfBlank()
+        if (own?.contains("decoy222", ignoreCase = true) == true || profileItem.configType == EConfigType.AETHER) return
         val stream = outbound.streamSettings ?: return
 
         val default = AppConfig.DEFAULT_MIRAGE_SNI_DECOY
@@ -74,6 +77,7 @@ object CoreOutboundBuilder {
         val createdSockopt = stream.sockopt == null
         val sockopt = outbound.ensureSockopt()
         val dialMode = "Decoy222.auto.$decoy"
+        sockopt.globalDecoy222ReplacedDialMode = sockopt.dialMode
         sockopt.dialMode = dialMode
         sockopt.globalDecoy222DialMode = dialMode
         sockopt.globalDecoy222CreatedSockopt = createdSockopt
@@ -84,12 +88,14 @@ object CoreOutboundBuilder {
         val sockopt = stream.sockopt ?: return
         val addedDialMode = sockopt.globalDecoy222DialMode ?: return
         if (sockopt.dialMode == addedDialMode) {
-            sockopt.dialMode = null
+            // give back the profile's oob or ttl the switch replaced
+            sockopt.dialMode = sockopt.globalDecoy222ReplacedDialMode
             if (sockopt.globalDecoy222CreatedSockopt && sockopt == OutboundBean.StreamSettingsBean.SockoptBean()) {
                 stream.sockopt = null
             }
         }
         sockopt.globalDecoy222DialMode = null
+        sockopt.globalDecoy222ReplacedDialMode = null
         sockopt.globalDecoy222CreatedSockopt = false
     }
 

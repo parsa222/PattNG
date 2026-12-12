@@ -222,6 +222,9 @@ data class V2rayConfig(
 
                 @Transient
                 internal var globalDecoy222CreatedSockopt: Boolean = false
+
+                @Transient
+                internal var globalDecoy222ReplacedDialMode: String? = null
             }
 
             data class HappyEyeballsBean(
