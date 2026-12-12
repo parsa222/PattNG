@@ -234,7 +234,6 @@
 
     <string name="title_mirage_sni_settings">إعدادات mirage-sni</string>
     <string name="title_pref_mirage_sni_enabled">تمكين mirage-sni</string>
-    <string name="summary_pref_mirage_sni_enabled">يرسل رسالة ClientHello تمويهية بقيمة TTL منخفضة لملفات تعريف TLS وREALITY التي لا تحتوي على finalMask خاص بها. يُقاس TTL لكل خادم على حدة؛ خيارات IP معطّلة.</string>
     <string name="title_pref_mirage_sni_decoy">SNI تمويهي</string>
     <string-array name="mux_xudp_quic_entries">
         <item>رفض</item>

@@ -54,28 +54,27 @@ object CoreOutboundBuilder {
         return outbound
     }
 
+    /**
+     * Adds the global mirage-sni mask to the outbound [convert] built for [profileItem], whatever its security, network
+     * or alpn: the core builds the tcp scope for every stream config and ignores it where it cannot act. Left out: a
+     * profile with a finalMask or a dialMode of its own, as those are what the user chose to change the first write, and
+     * an Aether one, whose outbound only reaches its core on the loopback address. A WireGuard outbound has no
+     * streamSettings, as it only talks UDP; none is made for a mask it could never use.
+     */
     internal fun applyGlobalMirageSni(outbound: OutboundBean, profileItem: ProfileItem) {
         if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_MIRAGE_SNI_ENABLED, false)) return
-        if (!profileItem.finalMask.isNullOrBlank() || profileItem.configType == EConfigType.AETHER) return
+        if (!profileItem.finalMask.isNullOrBlank() || !profileItem.dialMode.isNullOrBlank() || profileItem.configType == EConfigType.AETHER) return
         val stream = outbound.streamSettings ?: return
-        if (stream.security != AppConfig.TLS && stream.security != AppConfig.REALITY) return
-        when (stream.network) {
-            "raw", NetworkType.TCP.type, NetworkType.WS.type, NetworkType.HTTP_UPGRADE.type,
-            NetworkType.GRPC.type, NetworkType.XHTTP.type -> Unit
-            else -> return
-        }
-        val alpn = (stream.tlsSettings ?: stream.realitySettings)?.alpn.orEmpty()
-        if (alpn.isNotEmpty() && alpn.all { it == "h3" }) return
 
         val mask = stream.finalmask?.let { JsonUtil.parseString(JsonUtil.toJson(it)) ?: return } ?: JsonObject()
         val tcp = mask.get("tcp")
         if (tcp != null && !tcp.isJsonNull && !(tcp.isJsonArray && tcp.asJsonArray.isEmpty)) return
 
         val default = AppConfig.DEFAULT_MIRAGE_SNI_DECOY
-        var decoy = MmkvManager.decodeSettingsString(AppConfig.PREF_MIRAGE_SNI_DECOY, default)?.trim().nullIfBlank() ?: default
-        val name = decoy.removeSuffix(".")
+        // The core refuses a trailing dot: strip one, and check and write the name without it.
+        var decoy = (MmkvManager.decodeSettingsString(AppConfig.PREF_MIRAGE_SNI_DECOY, default)?.trim().nullIfBlank() ?: default).removeSuffix(".")
         // The core takes ASCII names only. Check the DNS labels and reject IP literals too.
-        if (decoy.length > 253 || isNetipAddress(name) || !name.split('.').all(mirageSniDomainLabel::matches)) {
+        if (decoy.length > 253 || isNetipAddress(decoy) || !decoy.split('.').all(mirageSniDomainLabel::matches)) {
             LogUtil.w(AppConfig.TAG, "Invalid global mirage-sni decoy SNI; using the default")
             decoy = default
         }

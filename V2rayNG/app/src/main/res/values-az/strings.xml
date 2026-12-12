@@ -234,7 +234,6 @@
 
     <string name="title_mirage_sni_settings">mirage-sni Tənzimləmələri</string>
     <string name="title_pref_mirage_sni_enabled">mirage-sni funksiyasını aktivləşdir</string>
-    <string name="summary_pref_mirage_sni_enabled">Öz finalMask ayarı olmayan TLS və REALITY profilləri üçün aşağı TTL ilə saxta ClientHello göndərir. TTL hər server üçün ayrıca ölçülür; IP seçimləri söndürülüb.</string>
     <string name="title_pref_mirage_sni_decoy">Saxta SNI</string>
     <string-array name="mux_xudp_quic_entries">
         <item>rədd et</item>

@@ -607,6 +607,7 @@ class CoreOutboundBuilderTest {
         alpn: String? = null,
         finalMask: String? = null,
         type: EConfigType = EConfigType.VLESS,
+        dialMode: String? = null,
     ) = checkNotNull(CoreOutboundBuilder.convert(ProfileItem.create(type).apply {
         server = "192.0.2.1"
         serverPort = "443"
@@ -615,6 +616,7 @@ class CoreOutboundBuilderTest {
         this.security = security
         this.alpn = alpn
         this.finalMask = finalMask
+        this.dialMode = dialMode
     })).streamSettings!!
 
     @Test
@@ -623,11 +625,29 @@ class CoreOutboundBuilderTest {
     }
 
     @Test
-    fun globalMirageSniAddsTheDefaultMaskToTcpTlsOutbounds() = withMirageSniSettings {
-        for (network in listOf("raw", "tcp", "ws", "httpupgrade", "grpc", "xhttp")) {
-            assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile(network).finalmask, network)
+    fun globalMirageSniAddsTheDefaultMaskWhateverTheSecurityOrTransport() = withMirageSniSettings {
+        val expected = JsonUtil.parseString(DEFAULT_MIRAGE_MASK)
+        // No security: the core ignores the mask unless a ClientHello goes out, so the app need not tell.
+        assertEquals(expected, convertMirageProfile(security = "none").finalmask)
+        assertEquals(expected, convertMirageProfile("ws", AppConfig.TLS).finalmask)
+        assertEquals(expected, convertMirageProfile(security = AppConfig.REALITY).finalmask)
+        assertEquals(expected, convertMirageProfile("xhttp", alpn = "h3").finalmask)
+        assertEquals(expected, convertMirageProfile("xhttp", alpn = " h3 , ").finalmask)
+        for (network in listOf("raw", "tcp", "ws", "httpupgrade", "grpc", "xhttp", "quic", "http", "masque", "xdrive")) {
+            assertEquals(expected, convertMirageProfile(network).finalmask, network)
+            assertEquals(expected, convertMirageProfile(network, security = "none").finalmask, "$network, no security")
         }
-        assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile("xhttp", alpn = "h3,h2").finalmask)
+    }
+
+    @Test
+    fun globalMirageSniAddsTheMaskBesideTheUdpMasksOfKcpAndHysteria2() = withMirageSniSettings {
+        val expectedTcp = JsonUtil.parseString(DEFAULT_MIRAGE_MASK)!!.get("tcp")
+        val kcp = JsonUtil.parseString(JsonUtil.toJson(convertMirageProfile("kcp").finalmask))!!
+        assertEquals(expectedTcp, kcp.get("tcp"))
+        assertEquals(JsonUtil.parseString("""{"udp":[{"type":"mkcp-legacy"}]}""")!!.get("udp"), kcp.get("udp"))
+        val hysteria = JsonUtil.parseString(JsonUtil.toJson(convertMirageProfile(type = EConfigType.HYSTERIA2).finalmask))!!
+        assertEquals(expectedTcp, hysteria.get("tcp"))
+        assertTrue(hysteria.has("quicParams"))
     }
 
     @Test
@@ -637,10 +657,27 @@ class CoreOutboundBuilderTest {
     }
 
     @Test
-    fun globalMirageSniAllowsRealityButNotPlainTcpOrAnAetherHop() = withMirageSniSettings {
-        assertNull(convertMirageProfile(security = "none").finalmask)
-        assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile(security = AppConfig.REALITY).finalmask)
+    fun globalMirageSniSkipsAnAetherProfile() = withMirageSniSettings {
         assertNull(convertMirageProfile(type = EConfigType.AETHER).finalmask)
+    }
+
+    @Test
+    fun globalMirageSniSkipsAProfileWithADialMode() = withMirageSniSettings {
+        assertNull(convertMirageProfile(dialMode = "code-1").finalmask)
+        // A blank dialMode is none, as applyDialMode reads it.
+        assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile(dialMode = " ").finalmask)
+    }
+
+    @Test
+    fun globalMirageSniLeavesAWireguardOutboundWithoutStreamSettings() = withMirageSniSettings {
+        // WireGuard runs over UDP and its outbound has no transport: a tcp mask could never act on it.
+        val wireguard = ProfileItem.create(EConfigType.WIREGUARD).apply {
+            server = "192.0.2.1"
+            serverPort = "51820"
+            secretKey = "secret"
+            publicKey = "public"
+        }
+        assertNull(checkNotNull(CoreOutboundBuilder.convert(wireguard)).streamSettings)
     }
 
     @Test
@@ -652,7 +689,10 @@ class CoreOutboundBuilderTest {
         withMirageSniSettings(" ") {
             assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile().finalmask)
         }
-        for (invalid in listOf("bad name", "https://example.com", "192.0.2.1", "bad..name", "éxample.com", "a".repeat(64) + ".com")) {
+        for (invalid in listOf(
+            "bad name", "https://example.com", "192.0.2.1", "bad..name", "éxample.com", "a".repeat(64) + ".com",
+            ".", "a..b", "chatgpt.com..", "192.0.2.1.",
+        )) {
             mockStatic(Log::class.java).use { log ->
                 withMirageSniSettings(invalid) {
                     assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile().finalmask, invalid)
@@ -694,16 +734,15 @@ class CoreOutboundBuilderTest {
     }
 
     @Test
-    fun globalMirageSniSkipsNonTcpTransportsWithoutRemovingUdpMasks() = withMirageSniSettings {
-        for (network in listOf("quic", "http", "masque", "xdrive")) {
-            assertNull(convertMirageProfile(network).finalmask, network)
+    fun globalMirageSniWritesTheDecoyWithoutItsOneTrailingDot() {
+        // The core refuses a decoy_sni with a trailing dot, so the stripped name is what goes out.
+        val custom = """{"tcp":[{"type":"mirage-sni","settings":{"decoy_sni":"hcaptcha.com"}}]}"""
+        withMirageSniSettings("chatgpt.com.") {
+            assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile().finalmask)
         }
-        assertNull(convertMirageProfile("xhttp", alpn = " h3 , ").finalmask)
-        val kcp = convertMirageProfile("kcp").finalmask
-        assertEquals(JsonUtil.parseString("""{"udp":[{"type":"mkcp-legacy"}]}"""), JsonUtil.parseString(JsonUtil.toJson(kcp)))
-        val hysteria = JsonUtil.parseString(JsonUtil.toJson(convertMirageProfile(type = EConfigType.HYSTERIA2).finalmask))!!
-        assertFalse(hysteria.has("tcp"))
-        assertTrue(hysteria.has("quicParams"))
+        withMirageSniSettings(" hcaptcha.com. ") {
+            assertEquals(JsonUtil.parseString(custom), convertMirageProfile().finalmask)
+        }
     }
 
     companion object {

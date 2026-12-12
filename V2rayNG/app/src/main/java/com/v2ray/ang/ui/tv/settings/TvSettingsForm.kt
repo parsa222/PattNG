@@ -481,7 +481,6 @@ internal fun TvSettingsRows.TvSettingsForm(
     if (mirageSniSettingsExpanded) {
         SwitchRow(
             title = stringResource(R.string.title_pref_mirage_sni_enabled),
-            summary = stringResource(R.string.summary_pref_mirage_sni_enabled),
             checked = mirageSniEnabled,
             onCheckedChange = { mirageSniEnabled = it }
         )

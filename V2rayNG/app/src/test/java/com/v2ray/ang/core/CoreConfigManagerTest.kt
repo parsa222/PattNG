@@ -177,6 +177,39 @@ class CoreConfigManagerTest {
     }
 
     @Test
+    fun aLatencyTestConfigCarriesNoGlobalMirageSniMaskWhileTheSessionOneDoes() = withMirageSniSettings {
+        fun tlsProfile(mask: String?) = ProfileItem.create(EConfigType.VLESS).apply {
+            network = "tcp"
+            server = "192.0.2.1"
+            serverPort = "443"
+            security = AppConfig.TLS
+            sni = "example.com"
+            finalMask = mask
+        }
+        fun configOf(vararg outbounds: V2rayConfig.OutboundBean) = V2rayConfig(
+            log = V2rayConfig.LogBean(),
+            inbounds = arrayListOf(),
+            outbounds = arrayListOf(*outbounds),
+            routing = V2rayConfig.RoutingBean(domainStrategy = "AsIs", rules = arrayListOf()),
+        )
+        val expected = JsonUtil.parseString(DEFAULT_MIRAGE_MASK)
+        // The session keeps what convert built.
+        val session = configOf(checkNotNull(CoreOutboundBuilder.convert(tlsProfile(null))))
+        assertEquals(expected, session.outbounds.single().streamSettings!!.finalmask)
+
+        // A profile's own mask stays in a test, even one equal to the global mask.
+        val test = configOf(
+            checkNotNull(CoreOutboundBuilder.convert(tlsProfile(null))),
+            checkNotNull(CoreOutboundBuilder.convert(tlsProfile(DEFAULT_MIRAGE_MASK))),
+        )
+        CoreConfigManager::class.java.getDeclaredMethod("postProcessForSpeedtest", V2rayConfig::class.java)
+            .apply { isAccessible = true }.invoke(CoreConfigManager, test)
+
+        assertNull(test.outbounds[0].streamSettings!!.finalmask)
+        assertEquals(expected, test.outbounds[1].streamSettings!!.finalmask)
+    }
+
+    @Test
     fun aCoreThatDialsOutThroughAChainHopNeedsThatHop() {
         val warp = ProfileItem.create(EConfigType.AETHER).apply { remarks = "warp"; aetherProtocol = "wg" }
         val hop = ProfileItem.create(EConfigType.VLESS).apply { remarks = "hop"; server = "1.2.3.4"; serverPort = "443" }
