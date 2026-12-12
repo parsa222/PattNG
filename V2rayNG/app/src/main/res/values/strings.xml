@@ -234,6 +234,11 @@
     <string name="title_pref_mux_concurrency">TCP connections (range -1 to 1024)</string>
     <string name="title_pref_mux_xudp_concurrency">XUDP connections (range -1 to 1024)</string>
     <string name="title_pref_mux_xudp_quic">Handling of QUIC in mux tunnel</string>
+
+    <string name="title_mirage_sni_settings">mirage-sni settings</string>
+    <string name="title_pref_mirage_sni_enabled">Enable mirage-sni</string>
+    <string name="summary_pref_mirage_sni_enabled">Sends a decoy ClientHello with a low TTL for TLS and REALITY profiles that have no finalMask of their own. TTL is measured per server; IP options off.</string>
+    <string name="title_pref_mirage_sni_decoy">Decoy SNI</string>
     <string-array name="mux_xudp_quic_entries">
         <item>reject</item>
         <item>allow</item>

@@ -1,5 +1,6 @@
 package com.v2ray.ang.core
 
+import android.util.Log
 import com.tencent.mmkv.MMKV
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.V2rayConfig.OutboundBean
@@ -20,11 +21,12 @@ import org.mockito.MockMakers
 import org.mockito.Mockito
 import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.whenever
 
 /**
- * Unit tests for CoreOutboundBuilder.applyDialMode: dialMode must land in
- * streamSettings.sockopt without discarding the other sockopt options.
+ * Tests for outbound configuration built from a profile and global settings.
  */
 class CoreOutboundBuilderTest {
 
@@ -599,7 +601,142 @@ class CoreOutboundBuilderTest {
         assertNull(CoreOutboundBuilder.convert(aether)?.streamSettings?.sockopt?.tcpUserTimeout)
     }
 
+    private fun convertMirageProfile(
+        network: String = "tcp",
+        security: String = AppConfig.TLS,
+        alpn: String? = null,
+        finalMask: String? = null,
+        type: EConfigType = EConfigType.VLESS,
+        dialMode: String? = null,
+    ) = checkNotNull(CoreOutboundBuilder.convert(ProfileItem.create(type).apply {
+        server = "192.0.2.1"
+        serverPort = "443"
+        sni = "example.com"
+        this.network = network
+        this.security = security
+        this.alpn = alpn
+        this.finalMask = finalMask
+        this.dialMode = dialMode
+    })).streamSettings!!
+
+    @Test
+    fun globalMirageSniDefaultsToOff() {
+        assertNull(convertMirageProfile().finalmask)
+    }
+
+    @Test
+    fun globalMirageSniAddsTheDefaultMaskToTcpTlsOutbounds() = withMirageSniSettings {
+        for (network in listOf("raw", "tcp", "ws", "httpupgrade", "grpc", "xhttp")) {
+            assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile(network).finalmask, network)
+        }
+        assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile("xhttp", alpn = "h3,h2").finalmask)
+    }
+
+    @Test
+    fun globalMirageSniKeepsTheProfilesOwnFinalMask() = withMirageSniSettings {
+        val own = """{"tcp":[{"type":"fragment","settings":{"packets":"tlshello"}}]}"""
+        assertEquals(JsonUtil.parseString(own), convertMirageProfile(finalMask = own).finalmask)
+    }
+
+    @Test
+    fun globalMirageSniSkipsAProfileWithItsOwnDialMode() = withMirageSniSettings {
+        assertNull(convertMirageProfile(dialMode = "ttl.1,10").finalmask)
+    }
+
+    @Test
+    fun globalMirageSniAllowsRealityButNotPlainTcpOrAnAetherHop() = withMirageSniSettings {
+        assertNull(convertMirageProfile(security = "none").finalmask)
+        assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile(security = AppConfig.REALITY).finalmask)
+        assertNull(convertMirageProfile(type = EConfigType.AETHER).finalmask)
+    }
+
+    @Test
+    fun globalMirageSniTrimsTheDecoyAndFallsBackForBlankOrInvalidValues() {
+        val custom = """{"tcp":[{"type":"mirage-sni","settings":{"decoy_sni":"hcaptcha.com"}}]}"""
+        withMirageSniSettings(" hcaptcha.com ") {
+            assertEquals(JsonUtil.parseString(custom), convertMirageProfile().finalmask)
+        }
+        // The core refuses "hcaptcha.com.", so the dot must not reach the config.
+        withMirageSniSettings("hcaptcha.com.") {
+            assertEquals(JsonUtil.parseString(custom), convertMirageProfile().finalmask)
+        }
+        withMirageSniSettings(" ") {
+            assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile().finalmask)
+        }
+        for (invalid in listOf("bad name", "https://example.com", "192.0.2.1", "bad..name", "éxample.com", "a".repeat(64) + ".com")) {
+            mockStatic(Log::class.java).use { log ->
+                withMirageSniSettings(invalid) {
+                    assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile().finalmask, invalid)
+                    log.verify { Log.println(eq(Log.WARN), eq(AppConfig.TAG), any()) }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun globalMirageSniMergesOnlyIntoAnEmptyTcpScope() = withMirageSniSettings {
+        val profile = ProfileItem.create(EConfigType.VLESS)
+        val stream = OutboundBean.StreamSettingsBean(security = AppConfig.TLS)
+        val outbound = OutboundBean(protocol = "vless", streamSettings = stream)
+        val generated = OutboundBean.StreamSettingsBean.FinalMaskBean(
+            udp = listOf(OutboundBean.StreamSettingsBean.FinalMaskBean.MaskBean(type = "mkcp-legacy")),
+        )
+        stream.finalmask = generated
+        CoreOutboundBuilder.applyGlobalMirageSni(outbound, profile)
+        val merged = JsonUtil.parseString(JsonUtil.toJson(stream.finalmask))!!
+        assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK)!!.get("tcp"), merged.get("tcp"))
+        assertEquals(JsonUtil.parseString(JsonUtil.toJson(generated))!!.get("udp"), merged.get("udp"))
+        val serialized = JsonUtil.parseString(JsonUtil.toJson(outbound))!!.getAsJsonObject("streamSettings")
+        assertFalse(serialized.has("globalMirageSniTcp"))
+        assertEquals(merged, serialized.get("finalmask"))
+        CoreOutboundBuilder.removeGlobalMirageSni(outbound)
+        assertEquals(JsonUtil.parseString(JsonUtil.toJson(generated)), stream.finalmask)
+
+        val existing = JsonUtil.parseString("""{"tcp":[{"type":"fragment"}],"quicParams":{}}""")
+        stream.finalmask = existing
+        CoreOutboundBuilder.applyGlobalMirageSni(outbound, profile)
+        CoreOutboundBuilder.removeGlobalMirageSni(outbound)
+        assertEquals(existing, stream.finalmask)
+
+        // A blank finalMask of the profile is none, as for the profile's own builder.
+        stream.finalmask = null
+        CoreOutboundBuilder.applyGlobalMirageSni(outbound, profile.copy(finalMask = " "))
+        assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), stream.finalmask)
+    }
+
+    @Test
+    fun globalMirageSniSkipsNonTcpTransportsWithoutRemovingUdpMasks() = withMirageSniSettings {
+        for (network in listOf("quic", "http", "masque", "xdrive")) {
+            assertNull(convertMirageProfile(network).finalmask, network)
+        }
+        assertNull(convertMirageProfile("xhttp", alpn = " h3 , ").finalmask)
+        val kcp = convertMirageProfile("kcp").finalmask
+        assertEquals(JsonUtil.parseString("""{"udp":[{"type":"mkcp-legacy"}]}"""), JsonUtil.parseString(JsonUtil.toJson(kcp)))
+        val hysteria = JsonUtil.parseString(JsonUtil.toJson(convertMirageProfile(type = EConfigType.HYSTERIA2).finalmask))!!
+        assertFalse(hysteria.has("tcp"))
+        assertTrue(hysteria.has("quicParams"))
+    }
+
     companion object {
+        internal const val DEFAULT_MIRAGE_MASK = """{"tcp":[{"type":"mirage-sni","settings":{"decoy_sni":"chatgpt.com"}}]}"""
+        private const val MIRAGE_ENABLED = "pref_mirage_sni_enabled"
+        private const val MIRAGE_DECOY = "pref_mirage_sni_decoy"
+
+        internal fun withMirageSniSettings(decoy: String? = null, block: () -> Unit) {
+            // MmkvManager keeps the mock of whichever test class bound it first in a lazy property for the whole JVM,
+            // so stub that store, not this class's own: CoreConfigManagerTest shares this helper in any class order.
+            val delegate = MmkvManager::class.java.getDeclaredField("settingsStorage\$delegate").apply { isAccessible = true }
+            val store = (delegate.get(MmkvManager) as Lazy<*>).value as MMKV
+            doReturn(true).whenever(store).decodeBool(MIRAGE_ENABLED, false)
+            doReturn(decoy ?: "chatgpt.com").whenever(store).decodeString(MIRAGE_DECOY, "chatgpt.com")
+            try {
+                block()
+            } finally {
+                doReturn(false).whenever(store).decodeBool(MIRAGE_ENABLED, false)
+                doReturn("chatgpt.com").whenever(store).decodeString(MIRAGE_DECOY, "chatgpt.com")
+            }
+        }
+
         /**
          * The settings storage as a subclass-mocked handle, as SubscriptionIndexTest makes one: MMKV's decode
          * methods are native, which the default inline mock maker cannot stand in for, and MMKV.initialize

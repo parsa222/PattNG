@@ -1,5 +1,6 @@
 package com.v2ray.ang.core
 
+import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.ByName
@@ -20,6 +21,8 @@ import com.v2ray.ang.util.Utils
  * Most protocol builders mirror the previous *Fmt.toOutbound behavior.
  */
 object CoreOutboundBuilder {
+
+    private val mirageSniDomainLabel = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
 
     /** Dispatches a profile to protocol-specific outbound builder. */
     fun convert(profileItem: ProfileItem): OutboundBean? {
@@ -47,7 +50,56 @@ object CoreOutboundBuilder {
         applyTargetStrategy(outbound, profileItem)
         val ret = updateOutboundWithGlobalSettings(outbound)
         if (!ret) return null
+        applyGlobalMirageSni(outbound, profileItem)
         return outbound
+    }
+
+    internal fun applyGlobalMirageSni(outbound: OutboundBean, profileItem: ProfileItem) {
+        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_MIRAGE_SNI_ENABLED, false)) return
+        if (!profileItem.finalMask.isNullOrBlank() || profileItem.configType == EConfigType.AETHER) return
+        // A dialMode acts on the first writes too: under the mask its steps would land on the wrong ones.
+        if (!profileItem.dialMode.isNullOrBlank()) return
+        val stream = outbound.streamSettings ?: return
+        if (stream.security != AppConfig.TLS && stream.security != AppConfig.REALITY) return
+        when (stream.network) {
+            "raw", NetworkType.TCP.type, NetworkType.WS.type, NetworkType.HTTP_UPGRADE.type,
+            NetworkType.GRPC.type, NetworkType.XHTTP.type -> Unit
+            else -> return
+        }
+        val alpn = (stream.tlsSettings ?: stream.realitySettings)?.alpn.orEmpty()
+        if (alpn.isNotEmpty() && alpn.all { it == "h3" }) return
+
+        val mask = stream.finalmask?.let { JsonUtil.parseString(JsonUtil.toJson(it)) ?: return } ?: JsonObject()
+        val tcp = mask.get("tcp")
+        if (tcp != null && !tcp.isJsonNull && !(tcp.isJsonArray && tcp.asJsonArray.isEmpty)) return
+
+        val default = AppConfig.DEFAULT_MIRAGE_SNI_DECOY
+        // The core refuses a trailing dot, so it is dropped here.
+        var decoy = (MmkvManager.decodeSettingsString(AppConfig.PREF_MIRAGE_SNI_DECOY, default)?.trim().nullIfBlank() ?: default).removeSuffix(".")
+        // The core takes ASCII names only. Check the DNS labels and reject IP literals too.
+        if (decoy.length > 253 || isNetipAddress(decoy) || !decoy.split('.').all(mirageSniDomainLabel::matches)) {
+            LogUtil.w(AppConfig.TAG, "Invalid global mirage-sni decoy SNI; using the default")
+            decoy = default
+        }
+        val tcpMask = JsonArray().apply {
+            add(JsonObject().apply {
+                addProperty("type", "mirage-sni")
+                add("settings", JsonObject().apply { addProperty("decoy_sni", decoy) })
+            })
+        }
+        mask.add("tcp", tcpMask)
+        stream.finalmask = mask
+        stream.globalMirageSniTcp = tcpMask.deepCopy()
+    }
+
+    internal fun removeGlobalMirageSni(outbound: OutboundBean) {
+        val stream = outbound.streamSettings ?: return
+        val addedTcpMask = stream.globalMirageSniTcp ?: return
+        val mask = stream.finalmask as? JsonObject ?: return
+        if (mask.get("tcp") != addedTcpMask) return
+        mask.remove("tcp")
+        if (mask.size() == 0) stream.finalmask = null
+        stream.globalMirageSniTcp = null
     }
 
     /**

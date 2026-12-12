@@ -231,6 +231,11 @@
     <string name="title_pref_mux_concurrency">TCP 多工子連線數（可填 -1 至 1024）</string>
     <string name="title_pref_mux_xudp_concurrency">XUDP 多工子連線數（可填 -1 至 1024）</string>
     <string name="title_pref_mux_xudp_quic">QUIC 流量處理方式</string>
+
+    <string name="title_mirage_sni_settings">mirage-sni 設定</string>
+    <string name="title_pref_mirage_sni_enabled">啟用 mirage-sni</string>
+    <string name="summary_pref_mirage_sni_enabled">為未個別設定 finalMask 的 TLS 和 REALITY 設定檔傳送低 TTL 的誘餌 ClientHello。依伺服器分別測量 TTL；IP 選項已關閉。</string>
+    <string name="title_pref_mirage_sni_decoy">誘餌 SNI</string>
     <string-array name="mux_xudp_quic_entries">
         <item>拒絕</item>
         <item>允許</item>
