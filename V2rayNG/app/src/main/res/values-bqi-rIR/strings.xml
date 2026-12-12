@@ -235,6 +235,10 @@
     <string name="title_mirage_sni_settings">سامووا mirage-sni</string>
     <string name="title_pref_mirage_sni_enabled">ره وندن mirage-sni</string>
     <string name="title_pref_mirage_sni_decoy">SNI قلابی</string>
+    <string name="acc_mirage_sni">mirage-sni</string>
+    <string name="acc_mirage_sni_on">روشن</string>
+    <string name="acc_mirage_sni_off">خاموش</string>
+    <string name="error_mirage_sni_decoy">از نام میزبانی مانند chatgpt.com استفاده کنید</string>
     <string-array name="mux_xudp_quic_entries">
         <item>رڌ کردن</item>
         <item>موجاز</item>

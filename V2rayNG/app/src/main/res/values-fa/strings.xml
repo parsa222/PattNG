@@ -235,6 +235,10 @@
     <string name="title_mirage_sni_settings">تنظیمات mirage-sni</string>
     <string name="title_pref_mirage_sni_enabled">فعال کردن mirage-sni</string>
     <string name="title_pref_mirage_sni_decoy">SNI فریبنده</string>
+    <string name="acc_mirage_sni">mirage-sni</string>
+    <string name="acc_mirage_sni_on">روشن</string>
+    <string name="acc_mirage_sni_off">خاموش</string>
+    <string name="error_mirage_sni_decoy">از نام میزبانی مانند chatgpt.com استفاده کنید</string>
     <string-array name="mux_xudp_quic_entries">
         <item>رد کردن</item>
         <item>مجاز</item>

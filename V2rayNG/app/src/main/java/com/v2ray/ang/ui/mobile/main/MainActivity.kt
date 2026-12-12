@@ -170,9 +170,18 @@ open class MainActivity : HelperBaseComponentActivity() {
             is MainAction.SelectServer -> setSelectServer(action.guid)
             is MainAction.EditServer -> editServer(action.guid, action.profile)
             is MainAction.CopyDonationAddress -> copyDonationAddress(action.address)
+            is MainAction.SetMirageSni -> setMirageSni(action)
             MainAction.OpenAuthorTelegram -> Utils.openUri(this, AppConfig.AUTHOR_TELEGRAM_URL)
             else -> mainViewModel.onAction(action)
         }
+    }
+
+    /** PattNG: stores the global mirage-sni setting, and restarts a running service the change reaches. */
+    private fun setMirageSni(action: MainAction.SetMirageSni) {
+        val old = mainViewModel.uiState.value
+        val restart = old.isRunning && mirageSniNeedsRestart(old.mirageSniEnabled, old.mirageSniDecoy, action.enabled, action.decoy)
+        mainViewModel.onAction(action)
+        if (restart) LauncherManager.restartService(this)
     }
 
     /** PattNG: puts a donation address on the clipboard just as the Donate dialog shows it. */

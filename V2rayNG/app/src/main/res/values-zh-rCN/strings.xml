@@ -235,6 +235,10 @@
     <string name="title_mirage_sni_settings">mirage-sni 设置</string>
     <string name="title_pref_mirage_sni_enabled">启用 mirage-sni</string>
     <string name="title_pref_mirage_sni_decoy">诱饵 SNI</string>
+    <string name="acc_mirage_sni">mirage-sni</string>
+    <string name="acc_mirage_sni_on">开启</string>
+    <string name="acc_mirage_sni_off">关闭</string>
+    <string name="error_mirage_sni_decoy">请使用类似 chatgpt.com 的主机名</string>
     <string-array name="mux_xudp_quic_entries">
         <item>拒绝</item>
         <item>允许</item>

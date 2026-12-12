@@ -234,6 +234,10 @@
     <string name="title_mirage_sni_settings">Configurações de mirage-sni</string>
     <string name="title_pref_mirage_sni_enabled">Ativar mirage-sni</string>
     <string name="title_pref_mirage_sni_decoy">SNI falso</string>
+    <string name="acc_mirage_sni">mirage-sni</string>
+    <string name="acc_mirage_sni_on">Ativado</string>
+    <string name="acc_mirage_sni_off">Desativado</string>
+    <string name="error_mirage_sni_decoy">Use um nome de host, como chatgpt.com</string>
     <string-array name="mux_xudp_quic_entries">
         <item>reject</item>
         <item>allow</item>

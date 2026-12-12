@@ -126,6 +126,17 @@ class MainRepository(
     override fun getDoubleColumnDisplay(): Boolean =
         MmkvManager.decodeSettingsBool(AppConfig.PREF_DOUBLE_COLUMN_DISPLAY, false)
 
+    override fun getMirageSniEnabled(): Boolean =
+        MmkvManager.decodeSettingsBool(AppConfig.PREF_MIRAGE_SNI_ENABLED, false)
+
+    override fun getMirageSniDecoy(): String =
+        MmkvManager.decodeSettingsString(AppConfig.PREF_MIRAGE_SNI_DECOY, AppConfig.DEFAULT_MIRAGE_SNI_DECOY).orEmpty()
+
+    override fun setMirageSni(enabled: Boolean, decoy: String) {
+        MmkvManager.encodeSettings(AppConfig.PREF_MIRAGE_SNI_ENABLED, enabled)
+        MmkvManager.encodeSettings(AppConfig.PREF_MIRAGE_SNI_DECOY, decoy)
+    }
+
     private fun isGroupAllDisplayEnabled(): Boolean =
         MmkvManager.decodeSettingsBool(AppConfig.PREF_GROUP_ALL_DISPLAY)
 

@@ -235,6 +235,10 @@
     <string name="title_mirage_sni_settings">إعدادات mirage-sni</string>
     <string name="title_pref_mirage_sni_enabled">تمكين mirage-sni</string>
     <string name="title_pref_mirage_sni_decoy">SNI تمويهي</string>
+    <string name="acc_mirage_sni">mirage-sni</string>
+    <string name="acc_mirage_sni_on">مفعّل</string>
+    <string name="acc_mirage_sni_off">معطّل</string>
+    <string name="error_mirage_sni_decoy">استخدم اسم مضيف مثل chatgpt.com</string>
     <string-array name="mux_xudp_quic_entries">
         <item>رفض</item>
         <item>سماح</item>

@@ -235,6 +235,10 @@
     <string name="title_mirage_sni_settings">mirage-sni সেটিংস</string>
     <string name="title_pref_mirage_sni_enabled">mirage-sni সক্রিয় করুন</string>
     <string name="title_pref_mirage_sni_decoy">ছদ্ম SNI</string>
+    <string name="acc_mirage_sni">mirage-sni</string>
+    <string name="acc_mirage_sni_on">চালু</string>
+    <string name="acc_mirage_sni_off">বন্ধ</string>
+    <string name="error_mirage_sni_decoy">chatgpt.com-এর মতো একটি হোস্ট নাম ব্যবহার করুন</string>
     <string-array name="mux_xudp_quic_entries">
         <item>অস্বীকার করুন</item>
         <item>অনুমতি দিন</item>

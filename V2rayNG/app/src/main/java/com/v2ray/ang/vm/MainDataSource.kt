@@ -26,6 +26,12 @@ interface MainDataSource : Closeable {
     fun getConfirmRemove(): Boolean
     fun getDoubleColumnDisplay(): Boolean
 
+    fun getMirageSniEnabled(): Boolean
+    fun getMirageSniDecoy(): String
+
+    /** PattNG: stores the global mirage-sni setting; the main screen restarts a running service itself. */
+    fun setMirageSni(enabled: Boolean, decoy: String)
+
     /** The items of the string array [resId], as the app's language has them. */
     fun getStringArray(resId: Int): List<String>
 

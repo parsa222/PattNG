@@ -235,6 +235,10 @@
     <string name="title_mirage_sni_settings">mirage-sni Tənzimləmələri</string>
     <string name="title_pref_mirage_sni_enabled">mirage-sni funksiyasını aktivləşdir</string>
     <string name="title_pref_mirage_sni_decoy">Saxta SNI</string>
+    <string name="acc_mirage_sni">mirage-sni</string>
+    <string name="acc_mirage_sni_on">Açıq</string>
+    <string name="acc_mirage_sni_off">Qapalı</string>
+    <string name="error_mirage_sni_decoy">chatgpt.com kimi bir host adından istifadə edin</string>
     <string-array name="mux_xudp_quic_entries">
         <item>rədd et</item>
         <item>icazə ver</item>

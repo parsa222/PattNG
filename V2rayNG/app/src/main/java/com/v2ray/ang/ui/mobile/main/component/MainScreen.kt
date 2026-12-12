@@ -86,6 +86,7 @@ fun MainScreen(
         mutableStateOf<ServerDeleteTarget?>(null)
     }
     var showDonate by rememberSaveable { mutableStateOf(false) }
+    var showMirageSni by rememberSaveable { mutableStateOf(false) }
 
     var shareTarget by remember { mutableStateOf<Triple<String, ProfileItem, Boolean>?>(null) }
     val removeServer: (String, String) -> Unit = { guid, profileName ->
@@ -144,6 +145,14 @@ fun MainScreen(
         onOpenAuthorTelegram = { onAction(MainAction.OpenAuthorTelegram) }
     )
 
+    if (showMirageSni) {
+        MirageSniDialog(
+            enabled = uiState.mirageSniEnabled,
+            decoy = uiState.mirageSniDecoy,
+            onConfirm = { enabled, decoy -> onAction(MainAction.SetMirageSni(enabled, decoy)) },
+            onDismiss = { showMirageSni = false }
+        )
+    }
     if (shareTarget != null) {
         val (guid, profile, more) = shareTarget!!
         ShareMethodDialog(
@@ -196,6 +205,8 @@ fun MainScreen(
                     onSearchToggle = { show: Boolean -> showSearch = show },
                     onMenuClick = { scope.launch { drawerState.open() } },
                     onDonateClick = { showDonate = true },
+                    mirageSniEnabled = uiState.mirageSniEnabled,
+                    onMirageSniClick = { showMirageSni = true },
                     onAction = onAction,
                     onMoreMenuAction = { action ->
                         when (action) {

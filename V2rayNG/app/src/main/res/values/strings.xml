@@ -238,6 +238,11 @@
     <string name="title_mirage_sni_settings">mirage-sni settings</string>
     <string name="title_pref_mirage_sni_enabled">Enable mirage-sni</string>
     <string name="title_pref_mirage_sni_decoy">Decoy SNI</string>
+    <string name="mirage_sni_chip" translatable="false">M</string>
+    <string name="acc_mirage_sni">mirage-sni</string>
+    <string name="acc_mirage_sni_on">On</string>
+    <string name="acc_mirage_sni_off">Off</string>
+    <string name="error_mirage_sni_decoy">Use a host name, like chatgpt.com</string>
     <string-array name="mux_xudp_quic_entries">
         <item>reject</item>
         <item>allow</item>

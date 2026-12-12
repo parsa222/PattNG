@@ -66,14 +66,8 @@ object CoreOutboundBuilder {
         if (own?.contains("decoy222", ignoreCase = true) == true || profileItem.configType == EConfigType.AETHER) return
         val stream = outbound.streamSettings ?: return
 
-        val default = AppConfig.DEFAULT_MIRAGE_SNI_DECOY
-        // The core refuses a trailing dot: strip one, and check and write the name without it.
-        var decoy = (MmkvManager.decodeSettingsString(AppConfig.PREF_MIRAGE_SNI_DECOY, default)?.trim().nullIfBlank() ?: default).removeSuffix(".")
-        // The core takes ASCII names only. Check the DNS labels and reject IP literals too.
-        if (decoy.length > 253 || isNetipAddress(decoy) || !decoy.split('.').all(mirageSniDomainLabel::matches)) {
-            LogUtil.w(AppConfig.TAG, "Invalid global mirage-sni decoy SNI; using the default")
-            decoy = default
-        }
+        val decoy = mirageSniDecoyOrNull(MmkvManager.decodeSettingsString(AppConfig.PREF_MIRAGE_SNI_DECOY, AppConfig.DEFAULT_MIRAGE_SNI_DECOY))
+            ?: AppConfig.DEFAULT_MIRAGE_SNI_DECOY.also { LogUtil.w(AppConfig.TAG, "Invalid global mirage-sni decoy SNI; using the default") }
         val createdSockopt = stream.sockopt == null
         val sockopt = outbound.ensureSockopt()
         val dialMode = "Decoy222.auto.$decoy"
@@ -81,6 +75,17 @@ object CoreOutboundBuilder {
         sockopt.dialMode = dialMode
         sockopt.globalDecoy222DialMode = dialMode
         sockopt.globalDecoy222CreatedSockopt = createdSockopt
+    }
+
+    /**
+     * The decoy [raw] names, as the core takes it: trimmed, the default when blank, without one trailing dot; null when
+     * it is no valid host name. The core refuses a trailing dot and takes ASCII names only, so the DNS labels are
+     * checked and IP literals are rejected.
+     */
+    internal fun mirageSniDecoyOrNull(raw: String?): String? {
+        val decoy = (raw?.trim().nullIfBlank() ?: AppConfig.DEFAULT_MIRAGE_SNI_DECOY).removeSuffix(".")
+        val valid = decoy.length <= 253 && !isNetipAddress(decoy) && decoy.split('.').all(mirageSniDomainLabel::matches)
+        return decoy.takeIf { valid }
     }
 
     internal fun removeGlobalMirageSni(outbound: OutboundBean) {

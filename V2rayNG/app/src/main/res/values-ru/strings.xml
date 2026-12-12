@@ -235,6 +235,10 @@
     <string name="title_mirage_sni_settings">Настройки mirage-sni</string>
     <string name="title_pref_mirage_sni_enabled">Включить mirage-sni</string>
     <string name="title_pref_mirage_sni_decoy">Ложный SNI</string>
+    <string name="acc_mirage_sni">mirage-sni</string>
+    <string name="acc_mirage_sni_on">Включено</string>
+    <string name="acc_mirage_sni_off">Выключено</string>
+    <string name="error_mirage_sni_decoy">Используйте имя хоста, например chatgpt.com</string>
     <string-array name="mux_xudp_quic_entries">
         <item>Отклонять</item>
         <item>Разрешать</item>

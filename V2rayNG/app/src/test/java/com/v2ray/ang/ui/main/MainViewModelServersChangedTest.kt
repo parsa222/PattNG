@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.ConnectionTestResult
 import com.v2ray.ang.dto.TestServiceMessage
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -98,6 +99,17 @@ class MainViewModelServersChangedTest {
         override fun setSelectServer(guid: String) = Unit
         override fun getConfirmRemove() = false
         override fun getDoubleColumnDisplay() = false
+
+        /** The global mirage-sni setting as stored, and the writes of it, as the enabled flag and the decoy. */
+        @Volatile
+        var mirageSni = false to AppConfig.DEFAULT_MIRAGE_SNI_DECOY
+        val mirageSniWrites: MutableList<Pair<Boolean, String>> = Collections.synchronizedList(mutableListOf())
+        override fun getMirageSniEnabled() = mirageSni.first
+        override fun getMirageSniDecoy() = mirageSni.second
+        override fun setMirageSni(enabled: Boolean, decoy: String) {
+            mirageSni = enabled to decoy
+            mirageSniWrites += enabled to decoy
+        }
         override fun getStringArray(resId: Int) = emptyList<String>()
         override fun getSubscriptions() = buildList {
             if (showAllGroup) add(SubscriptionCache("", SubscriptionItem(remarks = "All")))
@@ -558,6 +570,37 @@ class MainViewModelServersChangedTest {
         // Shown anew once the move is stored, filtered: the move kept, b filtered out.
         viewModel.awaitServers("c", "a")
         assertEquals(listOf("c", "a", "b"), source.serverGuids)
+    }
+
+    @Test
+    fun theMirageSniSettingStartsAsStoredAndASetActionStoresAndShowsIt() = runBlocking {
+        val source = FakeSource()
+        source.mirageSni = true to "hcaptcha.com"
+        val viewModel = MainViewModel(mock<Application>(), SavedStateHandle(), source)
+        assertEquals(true, viewModel.uiState.value.mirageSniEnabled)
+        assertEquals("hcaptcha.com", viewModel.uiState.value.mirageSniDecoy)
+
+        viewModel.onAction(MainAction.SetMirageSni(false, "example.org"))
+
+        assertEquals(listOf(false to "example.org"), source.mirageSniWrites.toList())
+        assertEquals(false, viewModel.uiState.value.mirageSniEnabled)
+        assertEquals("example.org", viewModel.uiState.value.mirageSniDecoy)
+    }
+
+    @Test
+    fun refreshingTheUiSettingsReadsAMirageSniChangeMadeAwayFromTheScreen() = runBlocking {
+        val source = FakeSource()
+        val viewModel = MainViewModel(mock<Application>(), SavedStateHandle(), source)
+        assertEquals(false, viewModel.uiState.value.mirageSniEnabled)
+        assertEquals("chatgpt.com", viewModel.uiState.value.mirageSniDecoy)
+
+        // As the TV settings form writes it.
+        source.mirageSni = true to "hcaptcha.com"
+        viewModel.refreshUiSettings()
+
+        assertEquals(true, viewModel.uiState.value.mirageSniEnabled)
+        assertEquals("hcaptcha.com", viewModel.uiState.value.mirageSniDecoy)
+        assertEquals(emptyList<Pair<Boolean, String>>(), source.mirageSniWrites.toList())
     }
 
     private fun MainViewModel.shownServers(groupId: String = SUB) = serverGroupState(groupId).value.servers.map(ServersCache::guid)

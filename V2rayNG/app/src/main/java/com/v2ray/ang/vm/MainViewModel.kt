@@ -108,6 +108,8 @@ class MainViewModel(
             selectedGuid = getSelectServer(),
             confirmRemove = getConfirmRemove(),
             doubleColumnDisplay = getDoubleColumnDisplay(),
+            mirageSniEnabled = dataSource.getMirageSniEnabled(),
+            mirageSniDecoy = dataSource.getMirageSniDecoy(),
             searchQuery = savedStateHandle[SEARCH_QUERY_KEY] ?: ""
         )
     )
@@ -374,6 +376,10 @@ class MainViewModel(
             is MainAction.RemoveServer -> removeServerAndRefresh(action.guid)
             is MainAction.MoveServer -> moveServer(action.groupId, action.fromGuid, action.toGuid)
             is MainAction.Search -> filterConfig(action.query)
+            is MainAction.SetMirageSni -> {
+                dataSource.setMirageSni(action.enabled, action.decoy)
+                _uiState.update { it.copy(mirageSniEnabled = action.enabled, mirageSniDecoy = action.decoy) }
+            }
             is MainAction.ImportBatchConfig -> importBatchConfig(action.configText)
             MainAction.ImportClipboard -> importClipboardAsync()
             is MainAction.ShareClipboard -> {
@@ -430,7 +436,9 @@ class MainViewModel(
         _uiState.update {
             it.copy(
                 confirmRemove = getConfirmRemove(),
-                doubleColumnDisplay = getDoubleColumnDisplay()
+                doubleColumnDisplay = getDoubleColumnDisplay(),
+                mirageSniEnabled = dataSource.getMirageSniEnabled(),
+                mirageSniDecoy = dataSource.getMirageSniDecoy()
             )
         }
     }

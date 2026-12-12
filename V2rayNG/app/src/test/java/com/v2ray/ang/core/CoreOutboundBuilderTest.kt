@@ -621,6 +621,24 @@ class CoreOutboundBuilderTest {
     })).streamSettings!!
 
     @Test
+    fun mirageSniDecoyNormalizesHostNamesAndDefaultsBlankInput() {
+        assertEquals("chatgpt.com", CoreOutboundBuilder.mirageSniDecoyOrNull("chatgpt.com"))
+        assertEquals("hcaptcha.com", CoreOutboundBuilder.mirageSniDecoyOrNull(" hcaptcha.com. "))
+        for (raw in listOf("", "   ", null)) {
+            assertEquals("chatgpt.com", CoreOutboundBuilder.mirageSniDecoyOrNull(raw), raw.toString())
+        }
+    }
+
+    @Test
+    fun mirageSniDecoyRejectsIpLiteralsAndMalformedHostNames() {
+        val maxLengthName = List(3) { "a".repeat(63) }.joinToString(".") + "." + "b".repeat(61)
+        assertEquals(maxLengthName, CoreOutboundBuilder.mirageSniDecoyOrNull(maxLengthName))
+        for (raw in listOf("1.2.3.4", "::1", "a_b.com", "-a.com", "a..b", "chatgpt.com..", maxLengthName + "b")) {
+            assertNull(CoreOutboundBuilder.mirageSniDecoyOrNull(raw), raw)
+        }
+    }
+
+    @Test
     fun globalMirageSniDefaultsToOff() {
         val stream = convertMirageProfile()
         assertNull(stream.sockopt?.dialMode)
