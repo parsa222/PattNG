@@ -607,6 +607,7 @@ class CoreOutboundBuilderTest {
         alpn: String? = null,
         finalMask: String? = null,
         type: EConfigType = EConfigType.VLESS,
+        dialMode: String? = null,
     ) = checkNotNull(CoreOutboundBuilder.convert(ProfileItem.create(type).apply {
         server = "192.0.2.1"
         serverPort = "443"
@@ -615,6 +616,7 @@ class CoreOutboundBuilderTest {
         this.security = security
         this.alpn = alpn
         this.finalMask = finalMask
+        this.dialMode = dialMode
     })).streamSettings!!
 
     @Test
@@ -637,6 +639,11 @@ class CoreOutboundBuilderTest {
     }
 
     @Test
+    fun globalMirageSniSkipsAProfileWithItsOwnDialMode() = withMirageSniSettings {
+        assertNull(convertMirageProfile(dialMode = "ttl.1,10").finalmask)
+    }
+
+    @Test
     fun globalMirageSniAllowsRealityButNotPlainTcpOrAnAetherHop() = withMirageSniSettings {
         assertNull(convertMirageProfile(security = "none").finalmask)
         assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile(security = AppConfig.REALITY).finalmask)
@@ -647,6 +654,10 @@ class CoreOutboundBuilderTest {
     fun globalMirageSniTrimsTheDecoyAndFallsBackForBlankOrInvalidValues() {
         val custom = """{"tcp":[{"type":"mirage-sni","settings":{"decoy_sni":"hcaptcha.com"}}]}"""
         withMirageSniSettings(" hcaptcha.com ") {
+            assertEquals(JsonUtil.parseString(custom), convertMirageProfile().finalmask)
+        }
+        // The core refuses "hcaptcha.com.", so the dot must not reach the config.
+        withMirageSniSettings("hcaptcha.com.") {
             assertEquals(JsonUtil.parseString(custom), convertMirageProfile().finalmask)
         }
         withMirageSniSettings(" ") {
