@@ -1,6 +1,5 @@
 package com.v2ray.ang.dto
 
-import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.annotations.SerializedName
 import com.v2ray.ang.AppConfig
@@ -138,10 +137,6 @@ data class V2rayConfig(
             val dsSettings: Any? = null,
             var sockopt: SockoptBean? = null
         ) {
-            // Identifies the TCP mask added by the global setting without writing a marker to the core config.
-            @Transient
-            internal var globalMirageSniTcp: JsonArray? = null
-
             data class TcpSettingsBean(
                 var header: HeaderBean = HeaderBean(),
                 val acceptProxyProtocol: Boolean? = null
@@ -220,7 +215,14 @@ data class V2rayConfig(
                 var dialMode: String? = null,
                 // PattNG: milliseconds, after dialMode (TcpUserTimeoutRule)
                 var tcpUserTimeout: Int? = null,
-            )
+            ) {
+                // Track only what the global setting added; neither marker belongs in the core config.
+                @Transient
+                internal var globalDecoy222DialMode: String? = null
+
+                @Transient
+                internal var globalDecoy222CreatedSockopt: Boolean = false
+            }
 
             data class HappyEyeballsBean(
                 var prioritizeIPv6: Boolean? = null,

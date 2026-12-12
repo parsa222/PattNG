@@ -3,7 +3,7 @@ package com.v2ray.ang.core
 import android.content.Context
 import com.tencent.mmkv.MMKV
 import com.v2ray.ang.AppConfig
-import com.v2ray.ang.core.CoreOutboundBuilderTest.Companion.DEFAULT_MIRAGE_MASK
+import com.v2ray.ang.core.CoreOutboundBuilderTest.Companion.DEFAULT_DECOY222
 import com.v2ray.ang.core.CoreOutboundBuilderTest.Companion.withMirageSniSettings
 import com.v2ray.ang.dto.CoreConfigContext
 import com.v2ray.ang.dto.V2rayConfig
@@ -140,19 +140,18 @@ class CoreConfigManagerTest {
     }
 
     @Test
-    fun onlyTheLastChainHopKeepsTheGlobalMirageSniMask() = withMirageSniSettings {
-        fun tlsHop(name: String, mask: String? = null) = ProfileItem.create(EConfigType.VLESS).apply {
+    fun onlyTheLastChainHopKeepsTheGlobalDecoy222DialMode() = withMirageSniSettings {
+        fun tlsHop(name: String, mode: String? = null) = ProfileItem.create(EConfigType.VLESS).apply {
             remarks = name
             network = "tcp"
             server = "192.0.2.1"
             serverPort = "443"
             security = AppConfig.TLS
             sni = "example.com"
-            finalMask = mask
+            dialMode = mode
         }
-        val expected = JsonUtil.parseString(DEFAULT_MIRAGE_MASK)
-        // Also test a profile mask identical to the global one. It must not be stripped.
-        for (own in listOf(null, DEFAULT_MIRAGE_MASK)) {
+        // Also test a profile dialMode identical to the global one. It must not be stripped.
+        for (own in listOf(null, DEFAULT_DECOY222)) {
             val entry = stored(tlsHop("entry", own))
             val exit = stored(tlsHop("exit"))
             val resolved = CoreConfigContext.ResolvedOutbound(AppConfig.TAG_PROXY, entry, listOf(entry, exit), CoreResolvedType.PROXYCHAIN)
@@ -170,21 +169,21 @@ class CoreConfigManagerTest {
 
             val (first, last) = config.outbounds
             assertEquals(last.tag, first.streamSettings!!.sockopt!!.dialerProxy)
-            assertEquals(JsonUtil.parseString(own), first.streamSettings!!.finalmask)
+            assertEquals(own, first.streamSettings!!.sockopt!!.dialMode)
             assertNull(last.streamSettings!!.sockopt?.dialerProxy)
-            assertEquals(expected, last.streamSettings!!.finalmask)
+            assertEquals(DEFAULT_DECOY222, last.streamSettings!!.sockopt?.dialMode)
         }
     }
 
     @Test
-    fun aLatencyTestConfigCarriesNoGlobalMirageSniMaskWhileTheSessionOneDoes() = withMirageSniSettings {
-        fun tlsProfile(mask: String?) = ProfileItem.create(EConfigType.VLESS).apply {
+    fun aLatencyTestConfigCarriesNoGlobalDecoy222DialModeWhileTheSessionOneDoes() = withMirageSniSettings {
+        fun tlsProfile(mode: String?) = ProfileItem.create(EConfigType.VLESS).apply {
             network = "tcp"
             server = "192.0.2.1"
             serverPort = "443"
             security = AppConfig.TLS
             sni = "example.com"
-            finalMask = mask
+            dialMode = mode
         }
         fun configOf(vararg outbounds: V2rayConfig.OutboundBean) = V2rayConfig(
             log = V2rayConfig.LogBean(),
@@ -192,21 +191,44 @@ class CoreConfigManagerTest {
             outbounds = arrayListOf(*outbounds),
             routing = V2rayConfig.RoutingBean(domainStrategy = "AsIs", rules = arrayListOf()),
         )
-        val expected = JsonUtil.parseString(DEFAULT_MIRAGE_MASK)
         // The session keeps what convert built.
         val session = configOf(checkNotNull(CoreOutboundBuilder.convert(tlsProfile(null))))
-        assertEquals(expected, session.outbounds.single().streamSettings!!.finalmask)
+        assertEquals(DEFAULT_DECOY222, session.outbounds.single().streamSettings!!.sockopt?.dialMode)
 
-        // A profile's own mask stays in a test, even one equal to the global mask.
+        // A profile's own dialMode stays in a test, even one equal to the global dialMode.
         val test = configOf(
             checkNotNull(CoreOutboundBuilder.convert(tlsProfile(null))),
-            checkNotNull(CoreOutboundBuilder.convert(tlsProfile(DEFAULT_MIRAGE_MASK))),
+            checkNotNull(CoreOutboundBuilder.convert(tlsProfile(DEFAULT_DECOY222))),
         )
         CoreConfigManager::class.java.getDeclaredMethod("postProcessForSpeedtest", V2rayConfig::class.java)
             .apply { isAccessible = true }.invoke(CoreConfigManager, test)
 
-        assertNull(test.outbounds[0].streamSettings!!.finalmask)
-        assertEquals(expected, test.outbounds[1].streamSettings!!.finalmask)
+        assertNull(test.outbounds[0].streamSettings!!.sockopt?.dialMode)
+        assertEquals(DEFAULT_DECOY222, test.outbounds[1].streamSettings!!.sockopt?.dialMode)
+    }
+
+    @Test
+    fun anAetherLatencyTestExitKeepsOnlyAProfileOwnedDecoy222DialMode() = withMirageSniSettings {
+        fun dialModeInExit(own: String?, forLatencyTest: Boolean = true): String? {
+            val profile = ProfileItem.create(EConfigType.VLESS).apply {
+                server = "192.0.2.1"
+                serverPort = "443"
+                security = AppConfig.TLS
+                sni = "example.com"
+                dialMode = own
+            }
+            val content = AetherCoreManager.exitConfiguration(
+                AetherExit(node = "exit"), configuration = null, logLevel = "warning", forLatencyTest = forLatencyTest,
+            ) {
+                CoreOutboundBuilder.nodeOf(profile, CoreOutboundBuilder::convert)
+            }
+            val outbounds = JsonUtil.parseString(content)!!.getAsJsonArray("outbounds")
+            return outbounds.single().asJsonObject.getAsJsonObject("streamSettings").getAsJsonObject("sockopt")?.get("dialMode")?.asString
+        }
+
+        assertNull(dialModeInExit(null))
+        assertEquals(DEFAULT_DECOY222, dialModeInExit(DEFAULT_DECOY222))
+        assertEquals(DEFAULT_DECOY222, dialModeInExit(null, forLatencyTest = false))
     }
 
     @Test

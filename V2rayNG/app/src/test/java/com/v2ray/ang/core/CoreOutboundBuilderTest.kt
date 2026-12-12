@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -621,56 +622,66 @@ class CoreOutboundBuilderTest {
 
     @Test
     fun globalMirageSniDefaultsToOff() {
-        assertNull(convertMirageProfile().finalmask)
+        val stream = convertMirageProfile()
+        assertNull(stream.sockopt?.dialMode)
+        assertNull(stream.finalmask)
     }
 
     @Test
-    fun globalMirageSniAddsTheDefaultMaskWhateverTheSecurityOrTransport() = withMirageSniSettings {
-        val expected = JsonUtil.parseString(DEFAULT_MIRAGE_MASK)
-        // No security: the core ignores the mask unless a ClientHello goes out, so the app need not tell.
-        assertEquals(expected, convertMirageProfile(security = "none").finalmask)
-        assertEquals(expected, convertMirageProfile("ws", AppConfig.TLS).finalmask)
-        assertEquals(expected, convertMirageProfile(security = AppConfig.REALITY).finalmask)
-        assertEquals(expected, convertMirageProfile("xhttp", alpn = "h3").finalmask)
-        assertEquals(expected, convertMirageProfile("xhttp", alpn = " h3 , ").finalmask)
+    fun globalMirageSniAddsTheDefaultDialModeWhateverTheSecurityOrTransport() = withMirageSniSettings {
+        // The core decides whether there is a TCP ClientHello to act on.
+        val plainTcp = convertMirageProfile(security = "none")
+        assertEquals(DEFAULT_DECOY222, plainTcp.sockopt?.dialMode)
+        assertNull(plainTcp.finalmask)
+        assertEquals(DEFAULT_DECOY222, convertMirageProfile("ws", AppConfig.TLS).sockopt?.dialMode)
+        assertEquals(DEFAULT_DECOY222, convertMirageProfile(security = AppConfig.REALITY).sockopt?.dialMode)
+        assertEquals(DEFAULT_DECOY222, convertMirageProfile("xhttp", alpn = "h3").sockopt?.dialMode)
+        assertEquals(DEFAULT_DECOY222, convertMirageProfile("xhttp", alpn = " h3 , ").sockopt?.dialMode)
         for (network in listOf("raw", "tcp", "ws", "httpupgrade", "grpc", "xhttp", "quic", "http", "masque", "xdrive")) {
-            assertEquals(expected, convertMirageProfile(network).finalmask, network)
-            assertEquals(expected, convertMirageProfile(network, security = "none").finalmask, "$network, no security")
+            assertEquals(DEFAULT_DECOY222, convertMirageProfile(network).sockopt?.dialMode, network)
+            assertEquals(DEFAULT_DECOY222, convertMirageProfile(network, security = "none").sockopt?.dialMode, "$network, no security")
         }
     }
 
     @Test
-    fun globalMirageSniAddsTheMaskBesideTheUdpMasksOfKcpAndHysteria2() = withMirageSniSettings {
-        val expectedTcp = JsonUtil.parseString(DEFAULT_MIRAGE_MASK)!!.get("tcp")
-        val kcp = JsonUtil.parseString(JsonUtil.toJson(convertMirageProfile("kcp").finalmask))!!
-        assertEquals(expectedTcp, kcp.get("tcp"))
-        assertEquals(JsonUtil.parseString("""{"udp":[{"type":"mkcp-legacy"}]}""")!!.get("udp"), kcp.get("udp"))
-        val hysteria = JsonUtil.parseString(JsonUtil.toJson(convertMirageProfile(type = EConfigType.HYSTERIA2).finalmask))!!
-        assertEquals(expectedTcp, hysteria.get("tcp"))
-        assertTrue(hysteria.has("quicParams"))
+    fun globalMirageSniLeavesGeneratedFinalMasksUnchanged() {
+        val kcpMask = checkNotNull(convertMirageProfile("kcp").finalmask)
+        val hysteriaMask = checkNotNull(convertMirageProfile(type = EConfigType.HYSTERIA2).finalmask)
+        withMirageSniSettings {
+            val kcp = convertMirageProfile("kcp")
+            val hysteria = convertMirageProfile(type = EConfigType.HYSTERIA2)
+            assertEquals(kcpMask, kcp.finalmask)
+            assertEquals(hysteriaMask, hysteria.finalmask)
+            assertEquals(DEFAULT_DECOY222, kcp.sockopt?.dialMode)
+            assertEquals(DEFAULT_DECOY222, hysteria.sockopt?.dialMode)
+        }
     }
 
     @Test
     fun globalMirageSniKeepsTheProfilesOwnFinalMask() = withMirageSniSettings {
         val own = """{"tcp":[{"type":"fragment","settings":{"packets":"tlshello"}}]}"""
-        assertEquals(JsonUtil.parseString(own), convertMirageProfile(finalMask = own).finalmask)
+        val stream = convertMirageProfile(finalMask = own)
+        assertEquals(JsonUtil.parseString(own), stream.finalmask)
+        assertEquals(DEFAULT_DECOY222, stream.sockopt?.dialMode)
     }
 
     @Test
     fun globalMirageSniSkipsAnAetherProfile() = withMirageSniSettings {
-        assertNull(convertMirageProfile(type = EConfigType.AETHER).finalmask)
+        val stream = convertMirageProfile(type = EConfigType.AETHER)
+        assertNull(stream.sockopt?.dialMode)
+        assertNull(stream.finalmask)
     }
 
     @Test
     fun globalMirageSniSkipsAProfileWithADialMode() = withMirageSniSettings {
-        assertNull(convertMirageProfile(dialMode = "code-1").finalmask)
+        assertEquals("oob.0", convertMirageProfile(dialMode = "oob.0").sockopt?.dialMode)
         // A blank dialMode is none, as applyDialMode reads it.
-        assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile(dialMode = " ").finalmask)
+        assertEquals(DEFAULT_DECOY222, convertMirageProfile(dialMode = " ").sockopt?.dialMode)
     }
 
     @Test
     fun globalMirageSniLeavesAWireguardOutboundWithoutStreamSettings() = withMirageSniSettings {
-        // WireGuard runs over UDP and its outbound has no transport: a tcp mask could never act on it.
+        // WireGuard runs over UDP; leave its missing stream settings alone.
         val wireguard = ProfileItem.create(EConfigType.WIREGUARD).apply {
             server = "192.0.2.1"
             serverPort = "51820"
@@ -682,12 +693,11 @@ class CoreOutboundBuilderTest {
 
     @Test
     fun globalMirageSniTrimsTheDecoyAndFallsBackForBlankOrInvalidValues() {
-        val custom = """{"tcp":[{"type":"mirage-sni","settings":{"decoy_sni":"hcaptcha.com"}}]}"""
         withMirageSniSettings(" hcaptcha.com ") {
-            assertEquals(JsonUtil.parseString(custom), convertMirageProfile().finalmask)
+            assertEquals("Decoy222.auto.hcaptcha.com", convertMirageProfile().sockopt?.dialMode)
         }
         withMirageSniSettings(" ") {
-            assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile().finalmask)
+            assertEquals(DEFAULT_DECOY222, convertMirageProfile().sockopt?.dialMode)
         }
         for (invalid in listOf(
             "bad name", "https://example.com", "192.0.2.1", "bad..name", "éxample.com", "a".repeat(64) + ".com",
@@ -695,7 +705,7 @@ class CoreOutboundBuilderTest {
         )) {
             mockStatic(Log::class.java).use { log ->
                 withMirageSniSettings(invalid) {
-                    assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile().finalmask, invalid)
+                    assertEquals(DEFAULT_DECOY222, convertMirageProfile().sockopt?.dialMode, invalid)
                     log.verify { Log.println(eq(Log.WARN), eq(AppConfig.TAG), any()) }
                 }
             }
@@ -703,50 +713,71 @@ class CoreOutboundBuilderTest {
     }
 
     @Test
-    fun globalMirageSniMergesOnlyIntoAnEmptyTcpScope() = withMirageSniSettings {
+    fun removingGlobalMirageSniPreservesOtherSockoptFields() = withMirageSniSettings {
         val profile = ProfileItem.create(EConfigType.VLESS)
-        val stream = OutboundBean.StreamSettingsBean(security = AppConfig.TLS)
+        val stream = OutboundBean.StreamSettingsBean()
         val outbound = OutboundBean(protocol = "vless", streamSettings = stream)
-        val generated = OutboundBean.StreamSettingsBean.FinalMaskBean(
-            udp = listOf(OutboundBean.StreamSettingsBean.FinalMaskBean.MaskBean(type = "mkcp-legacy")),
-        )
-        stream.finalmask = generated
+        val sockopt = outbound.ensureSockopt().apply { tcpUserTimeout = 10000 }
         CoreOutboundBuilder.applyGlobalMirageSni(outbound, profile)
-        val merged = JsonUtil.parseString(JsonUtil.toJson(stream.finalmask))!!
-        assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK)!!.get("tcp"), merged.get("tcp"))
-        assertEquals(JsonUtil.parseString(JsonUtil.toJson(generated))!!.get("udp"), merged.get("udp"))
-        val serialized = JsonUtil.parseString(JsonUtil.toJson(outbound))!!.getAsJsonObject("streamSettings")
-        assertFalse(serialized.has("globalMirageSniTcp"))
-        assertEquals(merged, serialized.get("finalmask"))
-        CoreOutboundBuilder.removeGlobalMirageSni(outbound)
-        assertEquals(JsonUtil.parseString(JsonUtil.toJson(generated)), stream.finalmask)
+        assertEquals(DEFAULT_DECOY222, stream.sockopt?.dialMode)
+        assertEquals(10000, stream.sockopt?.tcpUserTimeout)
 
-        val existing = JsonUtil.parseString("""{"tcp":[{"type":"fragment"}],"quicParams":{}}""")
-        stream.finalmask = existing
+        sockopt.dialerProxy = "next"
+        CoreOutboundBuilder.removeGlobalMirageSni(outbound)
+        assertEquals(OutboundBean.StreamSettingsBean.SockoptBean(tcpUserTimeout = 10000, dialerProxy = "next"), stream.sockopt)
+    }
+
+    @Test
+    fun removingGlobalMirageSniDropsOnlyTheEmptySockoptItCreated() = withMirageSniSettings {
+        val profile = ProfileItem.create(EConfigType.VLESS)
+        val stream = OutboundBean.StreamSettingsBean()
+        val outbound = OutboundBean(protocol = "vless", streamSettings = stream)
+        CoreOutboundBuilder.applyGlobalMirageSni(outbound, profile)
+        assertEquals(DEFAULT_DECOY222, stream.sockopt?.dialMode)
+        CoreOutboundBuilder.removeGlobalMirageSni(outbound)
+        assertNull(stream.sockopt)
+
+        val existing = outbound.ensureSockopt()
         CoreOutboundBuilder.applyGlobalMirageSni(outbound, profile)
         CoreOutboundBuilder.removeGlobalMirageSni(outbound)
-        assertEquals(existing, stream.finalmask)
+        assertSame(existing, stream.sockopt)
+        assertNull(existing.dialMode)
+    }
 
-        // A blank finalMask of the profile is none, as for the profile's own builder.
-        stream.finalmask = null
-        CoreOutboundBuilder.applyGlobalMirageSni(outbound, profile.copy(finalMask = " "))
-        assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), stream.finalmask)
+    @Test
+    fun removingGlobalMirageSniKeepsAReplacementDialMode() = withMirageSniSettings {
+        val profile = ProfileItem.create(EConfigType.VLESS)
+        val stream = OutboundBean.StreamSettingsBean()
+        val outbound = OutboundBean(protocol = "vless", streamSettings = stream)
+        CoreOutboundBuilder.applyGlobalMirageSni(outbound, profile)
+        assertEquals(DEFAULT_DECOY222, stream.sockopt?.dialMode)
+        outbound.ensureSockopt().dialMode = "oob.0"
+        CoreOutboundBuilder.removeGlobalMirageSni(outbound)
+        assertEquals("oob.0", stream.sockopt?.dialMode)
+    }
+
+    @Test
+    fun globalMirageSniSerializesTheDialModeButNotItsMarker() = withMirageSniSettings {
+        val profile = ProfileItem.create(EConfigType.VLESS)
+        val outbound = OutboundBean(protocol = "vless", streamSettings = OutboundBean.StreamSettingsBean())
+        CoreOutboundBuilder.applyGlobalMirageSni(outbound, profile)
+        val json = JsonUtil.toJson(outbound)
+        assertEquals(DEFAULT_DECOY222, JsonUtil.parseString(json)!!.getAsJsonObject("streamSettings").getAsJsonObject("sockopt")?.get("dialMode")?.asString)
+        assertFalse(json.contains("globalDecoy222"))
     }
 
     @Test
     fun globalMirageSniWritesTheDecoyWithoutItsOneTrailingDot() {
-        // The core refuses a decoy_sni with a trailing dot, so the stripped name is what goes out.
-        val custom = """{"tcp":[{"type":"mirage-sni","settings":{"decoy_sni":"hcaptcha.com"}}]}"""
         withMirageSniSettings("chatgpt.com.") {
-            assertEquals(JsonUtil.parseString(DEFAULT_MIRAGE_MASK), convertMirageProfile().finalmask)
+            assertEquals(DEFAULT_DECOY222, convertMirageProfile().sockopt?.dialMode)
         }
         withMirageSniSettings(" hcaptcha.com. ") {
-            assertEquals(JsonUtil.parseString(custom), convertMirageProfile().finalmask)
+            assertEquals("Decoy222.auto.hcaptcha.com", convertMirageProfile().sockopt?.dialMode)
         }
     }
 
     companion object {
-        internal const val DEFAULT_MIRAGE_MASK = """{"tcp":[{"type":"mirage-sni","settings":{"decoy_sni":"chatgpt.com"}}]}"""
+        internal const val DEFAULT_DECOY222 = "Decoy222.auto.chatgpt.com"
         private const val MIRAGE_ENABLED = "pref_mirage_sni_enabled"
         private const val MIRAGE_DECOY = "pref_mirage_sni_decoy"
 

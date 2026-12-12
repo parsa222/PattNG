@@ -592,9 +592,9 @@ object CoreConfigManager {
     /**
      * The outbounds of a latency test, without mux but over xdrive. PattNG: and passing every name on as it is,
      * whatever their profiles set: a test has no DNS, so a name an outbound had Xray look up would be asked of the
-     * phone's own resolver, outside the tunnel the test measures. And without the global mirage-sni mask: a test
+     * phone's own resolver, outside the tunnel the test measures. And without the global Decoy222 dialMode: a test
      * measures the path, not the decoy, which would cost a hop measurement per new server and add it to the result.
-     * A mask of the profile's own stays.
+     * A profile's own dialMode stays.
      */
     internal fun trimOutboundsForSpeedtest(outbounds: List<V2rayConfig.OutboundBean>) {
         outbounds.forEach { outbound ->

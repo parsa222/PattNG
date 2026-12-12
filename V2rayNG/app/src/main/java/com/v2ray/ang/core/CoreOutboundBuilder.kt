@@ -1,6 +1,5 @@
 package com.v2ray.ang.core
 
-import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.ByName
@@ -55,20 +54,14 @@ object CoreOutboundBuilder {
     }
 
     /**
-     * Adds the global mirage-sni mask to the outbound [convert] built for [profileItem], whatever its security, network
-     * or alpn: the core builds the tcp scope for every stream config and ignores it where it cannot act. Left out: a
-     * profile with a finalMask or a dialMode of its own, as those are what the user chose to change the first write, and
-     * an Aether one, whose outbound only reaches its core on the loopback address. A WireGuard outbound has no
-     * streamSettings, as it only talks UDP; none is made for a mask it could never use.
+     * Adds the global Decoy222 dialMode to outbounds with stream settings. The core only acts on TCP dials whose
+     * first write is a ClientHello. An explicit profile dialMode wins, and an Aether outbound only dials loopback.
+     * WireGuard outbounds without stream settings stay that way.
      */
     internal fun applyGlobalMirageSni(outbound: OutboundBean, profileItem: ProfileItem) {
         if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_MIRAGE_SNI_ENABLED, false)) return
-        if (!profileItem.finalMask.isNullOrBlank() || !profileItem.dialMode.isNullOrBlank() || profileItem.configType == EConfigType.AETHER) return
+        if (!profileItem.dialMode.isNullOrBlank() || profileItem.configType == EConfigType.AETHER) return
         val stream = outbound.streamSettings ?: return
-
-        val mask = stream.finalmask?.let { JsonUtil.parseString(JsonUtil.toJson(it)) ?: return } ?: JsonObject()
-        val tcp = mask.get("tcp")
-        if (tcp != null && !tcp.isJsonNull && !(tcp.isJsonArray && tcp.asJsonArray.isEmpty)) return
 
         val default = AppConfig.DEFAULT_MIRAGE_SNI_DECOY
         // The core refuses a trailing dot: strip one, and check and write the name without it.
@@ -78,25 +71,26 @@ object CoreOutboundBuilder {
             LogUtil.w(AppConfig.TAG, "Invalid global mirage-sni decoy SNI; using the default")
             decoy = default
         }
-        val tcpMask = JsonArray().apply {
-            add(JsonObject().apply {
-                addProperty("type", "mirage-sni")
-                add("settings", JsonObject().apply { addProperty("decoy_sni", decoy) })
-            })
-        }
-        mask.add("tcp", tcpMask)
-        stream.finalmask = mask
-        stream.globalMirageSniTcp = tcpMask.deepCopy()
+        val createdSockopt = stream.sockopt == null
+        val sockopt = outbound.ensureSockopt()
+        val dialMode = "Decoy222.auto.$decoy"
+        sockopt.dialMode = dialMode
+        sockopt.globalDecoy222DialMode = dialMode
+        sockopt.globalDecoy222CreatedSockopt = createdSockopt
     }
 
     internal fun removeGlobalMirageSni(outbound: OutboundBean) {
         val stream = outbound.streamSettings ?: return
-        val addedTcpMask = stream.globalMirageSniTcp ?: return
-        val mask = stream.finalmask as? JsonObject ?: return
-        if (mask.get("tcp") != addedTcpMask) return
-        mask.remove("tcp")
-        if (mask.size() == 0) stream.finalmask = null
-        stream.globalMirageSniTcp = null
+        val sockopt = stream.sockopt ?: return
+        val addedDialMode = sockopt.globalDecoy222DialMode ?: return
+        if (sockopt.dialMode == addedDialMode) {
+            sockopt.dialMode = null
+            if (sockopt.globalDecoy222CreatedSockopt && sockopt == OutboundBean.StreamSettingsBean.SockoptBean()) {
+                stream.sockopt = null
+            }
+        }
+        sockopt.globalDecoy222DialMode = null
+        sockopt.globalDecoy222CreatedSockopt = false
     }
 
     /**
