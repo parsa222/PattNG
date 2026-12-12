@@ -1,5 +1,6 @@
 package com.v2ray.ang.dto
 
+import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.annotations.SerializedName
 import com.v2ray.ang.AppConfig
@@ -137,6 +138,9 @@ data class V2rayConfig(
             val dsSettings: Any? = null,
             var sockopt: SockoptBean? = null
         ) {
+            // Identifies the TCP mask added by the global setting without writing a marker to the core config.
+            @Transient
+            internal var globalMirageSniTcp: JsonArray? = null
 
             data class TcpSettingsBean(
                 var header: HeaderBean = HeaderBean(),

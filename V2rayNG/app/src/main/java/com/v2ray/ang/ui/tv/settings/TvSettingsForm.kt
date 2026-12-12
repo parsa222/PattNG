@@ -35,6 +35,7 @@ internal fun TvSettingsRows.TvSettingsForm(
     var vpnSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var coreSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var muxSettingsExpanded by rememberSaveable { mutableStateOf(false) }
+    var mirageSniSettingsExpanded by rememberSaveable { mutableStateOf(false) }
     var observatorySettingsExpanded by rememberSaveable { mutableStateOf(false) }
     var advancedSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var modeSettingsExpanded by rememberSaveable { mutableStateOf(true) }
@@ -51,6 +52,8 @@ internal fun TvSettingsRows.TvSettingsForm(
     var muxConcurrency by rememberMmkvString(AppConfig.PREF_MUX_CONCURRENCY, "8")
     var muxXudpConcurrency by rememberMmkvString(AppConfig.PREF_MUX_XUDP_CONCURRENCY, AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY)
     var muxXudpQuic by rememberMmkvString(AppConfig.PREF_MUX_XUDP_QUIC, "reject")
+    var mirageSniEnabled by rememberMmkvBool(AppConfig.PREF_MIRAGE_SNI_ENABLED, false)
+    var mirageSniDecoy by rememberMmkvString(AppConfig.PREF_MIRAGE_SNI_DECOY, AppConfig.DEFAULT_MIRAGE_SNI_DECOY)
 
     var hysteriaPortHoppingInterval by rememberMmkvString(AppConfig.PREF_HYSTERIA_PORT_HOPPING_INTERVAL, "30")
     var observatoryLeastPingInterval by rememberMmkvString(AppConfig.PREF_OBSERVATORY_LEAST_PING_INTERVAL, AppConfig.OBSERVATORY_LEAST_PING_INTERVAL)
@@ -467,6 +470,26 @@ internal fun TvSettingsRows.TvSettingsForm(
             selectedValue = muxXudpQuic,
             enabled = mux && muxXudpConcurrencyInt >= 0,
             onSelected = { muxXudpQuic = it }
+        )
+    }
+
+    GroupHeader(
+        title = stringResource(R.string.title_mirage_sni_settings),
+        expanded = mirageSniSettingsExpanded,
+        onExpandedChange = { mirageSniSettingsExpanded = it }
+    )
+    if (mirageSniSettingsExpanded) {
+        SwitchRow(
+            title = stringResource(R.string.title_pref_mirage_sni_enabled),
+            summary = stringResource(R.string.summary_pref_mirage_sni_enabled),
+            checked = mirageSniEnabled,
+            onCheckedChange = { mirageSniEnabled = it }
+        )
+        EditRow(
+            title = stringResource(R.string.title_pref_mirage_sni_decoy),
+            value = mirageSniDecoy,
+            enabled = mirageSniEnabled,
+            onValueChanged = { mirageSniDecoy = it }
         )
     }
 

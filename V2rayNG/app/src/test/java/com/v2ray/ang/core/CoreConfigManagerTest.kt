@@ -3,6 +3,8 @@ package com.v2ray.ang.core
 import android.content.Context
 import com.tencent.mmkv.MMKV
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.core.CoreOutboundBuilderTest.Companion.DEFAULT_MIRAGE_MASK
+import com.v2ray.ang.core.CoreOutboundBuilderTest.Companion.withMirageSniSettings
 import com.v2ray.ang.dto.CoreConfigContext
 import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.entities.ProfileEntry
@@ -135,6 +137,43 @@ class CoreConfigManagerTest {
             assertNull(CoreConfigManager.chainHops(listOf(entry, middle, exit)) { profile -> build(profile).takeUnless { profile === broken } })
         }
         assertNull(CoreConfigManager.chainHops(emptyList(), build))
+    }
+
+    @Test
+    fun onlyTheLastChainHopKeepsTheGlobalMirageSniMask() = withMirageSniSettings {
+        fun tlsHop(name: String, mask: String? = null) = ProfileItem.create(EConfigType.VLESS).apply {
+            remarks = name
+            network = "tcp"
+            server = "192.0.2.1"
+            serverPort = "443"
+            security = AppConfig.TLS
+            sni = "example.com"
+            finalMask = mask
+        }
+        val expected = JsonUtil.parseString(DEFAULT_MIRAGE_MASK)
+        // Also test a profile mask identical to the global one. It must not be stripped.
+        for (own in listOf(null, DEFAULT_MIRAGE_MASK)) {
+            val entry = stored(tlsHop("entry", own))
+            val exit = stored(tlsHop("exit"))
+            val resolved = CoreConfigContext.ResolvedOutbound(AppConfig.TAG_PROXY, entry, listOf(entry, exit), CoreResolvedType.PROXYCHAIN)
+            val config = V2rayConfig(
+                log = V2rayConfig.LogBean(),
+                inbounds = arrayListOf(),
+                outbounds = arrayListOf(),
+                routing = V2rayConfig.RoutingBean(domainStrategy = "AsIs", rules = arrayListOf()),
+            )
+
+            CoreConfigManager::class.java.getDeclaredMethod(
+                "handleProxyChainResolvedOutbound", CoreConfigContext.ResolvedOutbound::class.java,
+                Boolean::class.javaPrimitiveType, MutableSet::class.java, V2rayConfig::class.java,
+            ).apply { isAccessible = true }.invoke(CoreConfigManager, resolved, false, mutableSetOf<String>(), config)
+
+            val (first, last) = config.outbounds
+            assertEquals(last.tag, first.streamSettings!!.sockopt!!.dialerProxy)
+            assertEquals(JsonUtil.parseString(own), first.streamSettings!!.finalmask)
+            assertNull(last.streamSettings!!.sockopt?.dialerProxy)
+            assertEquals(expected, last.streamSettings!!.finalmask)
+        }
     }
 
     @Test

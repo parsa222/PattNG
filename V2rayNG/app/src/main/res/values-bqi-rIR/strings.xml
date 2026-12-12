@@ -231,6 +231,11 @@
     <string name="title_pref_mux_concurrency">منپیزا TCP (تلایه منجا -1 تا 1024)</string>
     <string name="title_pref_mux_xudp_concurrency">منپیزا XUDP (تلایه منجا -1 تا 1024)</string>
     <string name="title_pref_mux_xudp_quic">دؽوۉداری QUIC من تۊنل mux</string>
+
+    <string name="title_mirage_sni_settings">سامووا mirage-sni</string>
+    <string name="title_pref_mirage_sni_enabled">ره وندن mirage-sni</string>
+    <string name="summary_pref_mirage_sni_enabled">سی کانفیگا TLS وو REALITY ک finalMask خوسووݩ نارن، یه ClientHello قلابی وا TTL کم افرسته. TTL سی هر سرور جداگونه اندازه‌گیری ابۊ؛ گزینه‌یا IP خاموشن.</string>
+    <string name="title_pref_mirage_sni_decoy">SNI قلابی</string>
     <string-array name="mux_xudp_quic_entries">
         <item>رڌ کردن</item>
         <item>موجاز</item>

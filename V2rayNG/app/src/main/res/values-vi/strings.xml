@@ -231,6 +231,11 @@
     <string name="title_pref_mux_concurrency">Số kết nối con TCP được ghép kênh (-1 đến 1024)</string>
     <string name="title_pref_mux_xudp_concurrency">Số kết nối con XUDP được ghép kênh (-1 đến 1024)</string>
     <string name="title_pref_mux_xudp_quic">Phương pháp xử lý lưu lượng QUIC</string>
+
+    <string name="title_mirage_sni_settings">Cài đặt mirage-sni</string>
+    <string name="title_pref_mirage_sni_enabled">Bật mirage-sni</string>
+    <string name="summary_pref_mirage_sni_enabled">Gửi ClientHello mồi với TTL thấp cho các cấu hình TLS và REALITY không có finalMask riêng. TTL được đo riêng cho từng máy chủ; các tùy chọn IP được tắt.</string>
+    <string name="title_pref_mirage_sni_decoy">SNI mồi</string>
     <string-array name="mux_xudp_quic_entries">
         <item>Từ chối</item>
         <item>Cho phép</item>

@@ -231,6 +231,11 @@
     <string name="title_pref_mux_concurrency">TCP-соединения (диапазон от -1 до 1024)</string>
     <string name="title_pref_mux_xudp_concurrency">XUDP-соединения (диапазон от -1 до 1024)</string>
     <string name="title_pref_mux_xudp_quic">Обработка QUIC в мультиплексном туннеле</string>
+
+    <string name="title_mirage_sni_settings">Настройки mirage-sni</string>
+    <string name="title_pref_mirage_sni_enabled">Включить mirage-sni</string>
+    <string name="summary_pref_mirage_sni_enabled">Отправляет ложное сообщение ClientHello с низким TTL для профилей TLS и REALITY, у которых нет собственного finalMask. TTL измеряется отдельно для каждого сервера; параметры IP отключены.</string>
+    <string name="title_pref_mirage_sni_decoy">Ложный SNI</string>
     <string-array name="mux_xudp_quic_entries">
         <item>Отклонять</item>
         <item>Разрешать</item>

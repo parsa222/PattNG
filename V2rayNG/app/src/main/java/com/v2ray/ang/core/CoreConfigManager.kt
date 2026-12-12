@@ -465,6 +465,8 @@ object CoreConfigManager {
         for (i in 0 until chainOutbounds.size - 1) {
             if (i == aetherHop) continue
             chainOutbounds[i].ensureSockopt().dialerProxy = chainOutbounds[i + 1].tag
+            // A hop dialed through another outbound has no raw socket for the global decoy.
+            CoreOutboundBuilder.removeGlobalMirageSni(chainOutbounds[i])
         }
 
         if (prepend) {

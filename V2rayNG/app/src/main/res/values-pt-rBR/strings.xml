@@ -230,6 +230,11 @@
     <string name="title_pref_mux_concurrency">Conexões TCP (intervalo de -1 a 1024)</string>
     <string name="title_pref_mux_xudp_concurrency">Conexões XUDP (intervalo de -1 a 1024)</string>
     <string name="title_pref_mux_xudp_quic">Tratamento do QUIC no túnel mux</string>
+
+    <string name="title_mirage_sni_settings">Configurações de mirage-sni</string>
+    <string name="title_pref_mirage_sni_enabled">Ativar mirage-sni</string>
+    <string name="summary_pref_mirage_sni_enabled">Envia um ClientHello falso com TTL baixo para perfis TLS e REALITY sem finalMask próprio. O TTL é medido para cada servidor; as opções de IP ficam desativadas.</string>
+    <string name="title_pref_mirage_sni_decoy">SNI falso</string>
     <string-array name="mux_xudp_quic_entries">
         <item>reject</item>
         <item>allow</item>
