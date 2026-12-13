@@ -2,6 +2,7 @@ package com.v2ray.ang.ui.mobile.main
 
 import android.graphics.Bitmap
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.core.CoreOutboundBuilder
 import com.v2ray.ang.dto.ConnectionTestResult
 import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.LocateTarget
@@ -107,7 +108,10 @@ sealed interface MainAction {
 
 /** PattNG: whether a running core must restart to act on a new global Decoy222 setting; the decoy counts only while on. */
 internal fun decoy222NeedsRestart(oldEnabled: Boolean, oldDecoy: String, enabled: Boolean, decoy: String): Boolean =
-    enabled != oldEnabled || (enabled && decoy != oldDecoy)
+    enabled != oldEnabled || (enabled && decoy222InUse(decoy) != decoy222InUse(oldDecoy))
+
+/** The decoy the core runs with for a stored [decoy]: the default for a blank or invalid one, lower case as the core reads it. */
+private fun decoy222InUse(decoy: String) = (CoreOutboundBuilder.decoy222SniOrNull(decoy) ?: AppConfig.DEFAULT_DECOY222_SNI).lowercase()
 
 /**
  * Events received from background V2Ray Core and Test services

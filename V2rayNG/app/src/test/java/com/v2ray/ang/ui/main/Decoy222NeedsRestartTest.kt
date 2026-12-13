@@ -23,5 +23,9 @@ class Decoy222NeedsRestartTest {
     fun savingWhatIsStoredNeedsNoRestart() {
         assertFalse(decoy222NeedsRestart(true, "chatgpt.com", true, "chatgpt.com"))
         assertFalse(decoy222NeedsRestart(false, "chatgpt.com", false, "chatgpt.com"))
+        // Stored forms the core runs as chatgpt.com: a trailing dot, capitals, blank, a name it refuses.
+        for (stored in listOf("chatgpt.com.", "ChatGPT.com", " ", "1.2.3.4")) {
+            assertFalse(decoy222NeedsRestart(true, stored, true, "chatgpt.com"), stored)
+        }
     }
 }

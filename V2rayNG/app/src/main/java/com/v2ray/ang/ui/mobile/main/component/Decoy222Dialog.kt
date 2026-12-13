@@ -51,7 +51,8 @@ fun Decoy222Dialog(
     val valid = CoreOutboundBuilder.decoy222SniOrNull(draft)
     val showError = on && valid == null
     val confirm = {
-        onConfirm(on, valid ?: AppConfig.DEFAULT_DECOY222_SNI)
+        // off with an invalid draft: what is stored stays
+        onConfirm(on, valid ?: decoy)
         onDismiss()
     }
     val secondary = MaterialTheme.colorScheme.secondary

@@ -813,6 +813,26 @@ class CoreOutboundBuilderTest {
         }
     }
 
+    @Test
+    fun aSharedConfigLeavesTheGlobalDecoy222OutAndKeepsAProfilesOwnDialMode() = withDecoy222Settings {
+        fun outbound(mode: String?) = checkNotNull(CoreOutboundBuilder.convert(ProfileItem.create(EConfigType.VLESS).apply {
+            server = "192.0.2.1"
+            serverPort = "443"
+            sni = "example.com"
+            network = "tcp"
+            security = AppConfig.TLS
+            dialMode = mode
+        }))
+        val own = "Decoy222.fullhello.auto.hcaptcha.com"
+        val outbounds = listOf(outbound(null), outbound("oob.0"), outbound(own))
+        assertTrue(JsonUtil.toJson(outbounds).contains("Decoy222.auto.chatgpt.com"))
+        // as CoreConfigManager.getV2rayConfig does with forShare
+        outbounds.forEach(CoreOutboundBuilder::removeGlobalDecoy222)
+        val shared = JsonUtil.toJson(outbounds)
+        assertFalse(shared.contains("Decoy222.auto.chatgpt.com"))
+        assertTrue(shared.contains("oob.0") && shared.contains(own))
+    }
+
     companion object {
         internal const val DEFAULT_DECOY222 = "Decoy222.auto.chatgpt.com"
         private const val DECOY222_ENABLED = "pref_mirage_sni_enabled"

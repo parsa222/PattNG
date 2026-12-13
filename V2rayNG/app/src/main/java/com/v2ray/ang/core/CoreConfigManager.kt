@@ -33,9 +33,10 @@ object CoreConfigManager {
     //region get config function
 
     /**
-     * Build the runtime configuration for normal startup.
+     * Build the runtime configuration for normal startup. [forShare] leaves the global Decoy222 dialMode out: a shared
+     * config would carry it where the switch cannot take it back, or to a core that refuses it.
      */
-    fun getV2rayConfig(context: Context, guid: String): ConfigResult {
+    fun getV2rayConfig(context: Context, guid: String, forShare: Boolean = false): ConfigResult {
         try {
             val configContext = CoreConfigContextBuilder.build(context, guid)
                 ?: return ConfigResult(
@@ -68,6 +69,7 @@ object CoreConfigManager {
                 // The key of the exit-node carries the content of that profile, so that a test tells it from a changed one.
                 withNodeContent(routed, node)
             }
+            if (forShare) v2rayConfig.outbounds.forEach(CoreOutboundBuilder::removeGlobalDecoy222)
             return toConfigResult(context, configContext, v2rayConfig, core)
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to get V2ray config", e)

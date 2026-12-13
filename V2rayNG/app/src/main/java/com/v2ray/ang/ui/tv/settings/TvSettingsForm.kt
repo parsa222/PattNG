@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.VPN
 import com.v2ray.ang.R
+import com.v2ray.ang.core.CoreOutboundBuilder
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.MmkvManager.rememberMmkvBool
@@ -488,7 +489,8 @@ internal fun TvSettingsRows.TvSettingsForm(
             title = stringResource(R.string.title_pref_decoy222_sni),
             value = decoy222Sni,
             enabled = decoy222Enabled,
-            onValueChanged = { decoy222Sni = it }
+            // a name the core would refuse is not stored
+            onValueChanged = { typed -> CoreOutboundBuilder.decoy222SniOrNull(typed)?.let { decoy222Sni = it } }
         )
     }
 
