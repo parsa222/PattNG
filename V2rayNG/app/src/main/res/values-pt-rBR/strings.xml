@@ -232,7 +232,7 @@
     <string name="title_pref_mux_xudp_quic">Tratamento do QUIC no túnel mux</string>
 
     <string name="title_decoy222_settings">Configurações de Decoy222</string>
-    <string name="title_pref_decoy222_enabled">Ativar Decoy222</string>
+    <string name="title_pref_decoy222_enabled">Ativar SNI Mirage</string>
     <string name="title_pref_decoy222_sni">SNI falso</string>
     <string name="acc_decoy222">Decoy222</string>
     <string name="acc_decoy222_on">Ativado</string>

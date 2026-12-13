@@ -233,7 +233,7 @@
     <string name="title_pref_mux_xudp_quic">دؽوۉداری QUIC من تۊنل mux</string>
 
     <string name="title_decoy222_settings">سامووا Decoy222</string>
-    <string name="title_pref_decoy222_enabled">ره وندن Decoy222</string>
+    <string name="title_pref_decoy222_enabled">ره وندن SNI Mirage</string>
     <string name="title_pref_decoy222_sni">SNI قلابی</string>
     <string name="acc_decoy222">Decoy222</string>
     <string name="acc_decoy222_on">روشن</string>

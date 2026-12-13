@@ -233,7 +233,7 @@
     <string name="title_pref_mux_xudp_quic">Mux টানেলে QUIC পরিচালনা</string>
 
     <string name="title_decoy222_settings">Decoy222 সেটিংস</string>
-    <string name="title_pref_decoy222_enabled">Decoy222 সক্রিয় করুন</string>
+    <string name="title_pref_decoy222_enabled">SNI Mirage সক্রিয় করুন</string>
     <string name="title_pref_decoy222_sni">ছদ্ম SNI</string>
     <string name="acc_decoy222">Decoy222</string>
     <string name="acc_decoy222_on">চালু</string>

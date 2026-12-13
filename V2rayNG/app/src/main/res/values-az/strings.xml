@@ -233,7 +233,7 @@
     <string name="title_pref_mux_xudp_quic">Mux tunelində QUIC idarə edilməsi</string>
 
     <string name="title_decoy222_settings">Decoy222 Tənzimləmələri</string>
-    <string name="title_pref_decoy222_enabled">Decoy222 funksiyasını aktivləşdir</string>
+    <string name="title_pref_decoy222_enabled">SNI Mirage funksiyasını aktivləşdir</string>
     <string name="title_pref_decoy222_sni">Saxta SNI</string>
     <string name="acc_decoy222">Decoy222</string>
     <string name="acc_decoy222_on">Açıq</string>

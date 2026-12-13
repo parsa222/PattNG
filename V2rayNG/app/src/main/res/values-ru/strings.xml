@@ -233,7 +233,7 @@
     <string name="title_pref_mux_xudp_quic">Обработка QUIC в мультиплексном туннеле</string>
 
     <string name="title_decoy222_settings">Настройки Decoy222</string>
-    <string name="title_pref_decoy222_enabled">Включить Decoy222</string>
+    <string name="title_pref_decoy222_enabled">Включить SNI Mirage</string>
     <string name="title_pref_decoy222_sni">Ложный SNI</string>
     <string name="acc_decoy222">Decoy222</string>
     <string name="acc_decoy222_on">Включено</string>

@@ -233,7 +233,7 @@
     <string name="title_pref_mux_xudp_quic">QUIC 流量處理方式</string>
 
     <string name="title_decoy222_settings">Decoy222 設定</string>
-    <string name="title_pref_decoy222_enabled">啟用 Decoy222</string>
+    <string name="title_pref_decoy222_enabled">啟用 SNI Mirage</string>
     <string name="title_pref_decoy222_sni">誘餌 SNI</string>
     <string name="acc_decoy222">Decoy222</string>
     <string name="acc_decoy222_on">開啟</string>

@@ -233,7 +233,7 @@
     <string name="title_pref_mux_xudp_quic">التعامل مع QUIC في نفق mux</string>
 
     <string name="title_decoy222_settings">إعدادات Decoy222</string>
-    <string name="title_pref_decoy222_enabled">تمكين Decoy222</string>
+    <string name="title_pref_decoy222_enabled">تمكين SNI Mirage</string>
     <string name="title_pref_decoy222_sni">SNI تمويهي</string>
     <string name="acc_decoy222">Decoy222</string>
     <string name="acc_decoy222_on">مفعّل</string>
