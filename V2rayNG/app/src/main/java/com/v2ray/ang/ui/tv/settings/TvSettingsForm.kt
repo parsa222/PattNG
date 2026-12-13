@@ -35,7 +35,7 @@ internal fun TvSettingsRows.TvSettingsForm(
     var vpnSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var coreSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var muxSettingsExpanded by rememberSaveable { mutableStateOf(false) }
-    var mirageSniSettingsExpanded by rememberSaveable { mutableStateOf(false) }
+    var decoy222SettingsExpanded by rememberSaveable { mutableStateOf(false) }
     var observatorySettingsExpanded by rememberSaveable { mutableStateOf(false) }
     var advancedSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var modeSettingsExpanded by rememberSaveable { mutableStateOf(true) }
@@ -52,8 +52,8 @@ internal fun TvSettingsRows.TvSettingsForm(
     var muxConcurrency by rememberMmkvString(AppConfig.PREF_MUX_CONCURRENCY, "8")
     var muxXudpConcurrency by rememberMmkvString(AppConfig.PREF_MUX_XUDP_CONCURRENCY, AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY)
     var muxXudpQuic by rememberMmkvString(AppConfig.PREF_MUX_XUDP_QUIC, "reject")
-    var mirageSniEnabled by rememberMmkvBool(AppConfig.PREF_MIRAGE_SNI_ENABLED, false)
-    var mirageSniDecoy by rememberMmkvString(AppConfig.PREF_MIRAGE_SNI_DECOY, AppConfig.DEFAULT_MIRAGE_SNI_DECOY)
+    var decoy222Enabled by rememberMmkvBool(AppConfig.PREF_DECOY222_ENABLED, false)
+    var decoy222Sni by rememberMmkvString(AppConfig.PREF_DECOY222_SNI, AppConfig.DEFAULT_DECOY222_SNI)
 
     var hysteriaPortHoppingInterval by rememberMmkvString(AppConfig.PREF_HYSTERIA_PORT_HOPPING_INTERVAL, "30")
     var observatoryLeastPingInterval by rememberMmkvString(AppConfig.PREF_OBSERVATORY_LEAST_PING_INTERVAL, AppConfig.OBSERVATORY_LEAST_PING_INTERVAL)
@@ -474,21 +474,21 @@ internal fun TvSettingsRows.TvSettingsForm(
     }
 
     GroupHeader(
-        title = stringResource(R.string.title_mirage_sni_settings),
-        expanded = mirageSniSettingsExpanded,
-        onExpandedChange = { mirageSniSettingsExpanded = it }
+        title = stringResource(R.string.title_decoy222_settings),
+        expanded = decoy222SettingsExpanded,
+        onExpandedChange = { decoy222SettingsExpanded = it }
     )
-    if (mirageSniSettingsExpanded) {
+    if (decoy222SettingsExpanded) {
         SwitchRow(
-            title = stringResource(R.string.title_pref_mirage_sni_enabled),
-            checked = mirageSniEnabled,
-            onCheckedChange = { mirageSniEnabled = it }
+            title = stringResource(R.string.title_pref_decoy222_enabled),
+            checked = decoy222Enabled,
+            onCheckedChange = { decoy222Enabled = it }
         )
         EditRow(
-            title = stringResource(R.string.title_pref_mirage_sni_decoy),
-            value = mirageSniDecoy,
-            enabled = mirageSniEnabled,
-            onValueChanged = { mirageSniDecoy = it }
+            title = stringResource(R.string.title_pref_decoy222_sni),
+            value = decoy222Sni,
+            enabled = decoy222Enabled,
+            onValueChanged = { decoy222Sni = it }
         )
     }
 

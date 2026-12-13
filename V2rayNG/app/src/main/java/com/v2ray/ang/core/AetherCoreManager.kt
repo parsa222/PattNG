@@ -959,7 +959,7 @@ object AetherCoreManager {
     ): String? {
         configuration?.takeIf(::hasExitNode)?.let { return it }
         val exitNode = CoreOutboundBuilder.toOutboundAetherExit(exit, nodeOutbound) ?: return null
-        if (forLatencyTest) CoreOutboundBuilder.removeGlobalMirageSni(exitNode)
+        if (forLatencyTest) CoreOutboundBuilder.removeGlobalDecoy222(exitNode)
         val config = V2rayConfig(
             log = V2rayConfig.LogBean(loglevel = logLevel),
             inbounds = arrayListOf(),

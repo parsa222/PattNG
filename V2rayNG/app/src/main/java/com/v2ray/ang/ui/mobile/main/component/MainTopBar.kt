@@ -54,8 +54,8 @@ fun MainTopBar(
     onSearchToggle: (Boolean) -> Unit,
     onMenuClick: () -> Unit,
     onDonateClick: () -> Unit,
-    mirageSniEnabled: Boolean,
-    onMirageSniClick: () -> Unit,
+    decoy222Enabled: Boolean,
+    onDecoy222Click: () -> Unit,
     onAction: (MainAction) -> Unit,
     onMoreMenuAction: (MainMoreMenuAction) -> Unit
 ) {
@@ -89,8 +89,8 @@ fun MainTopBar(
         },
         actions = {
             if (!showSearch) {
-                // PattNG: the M chip of the global mirage-sni setting stands first, then Donate, then the search button.
-                MirageSniChip(enabled = mirageSniEnabled, onClick = onMirageSniClick)
+                // PattNG: the M chip of the global Decoy222 setting stands first, then Donate, then the search button.
+                Decoy222Chip(enabled = decoy222Enabled, onClick = onDecoy222Click)
                 IconButton(onClick = onDonateClick) {
                     Icon(painterResource(R.drawable.ic_donate_24dp), contentDescription = stringResource(R.string.title_donate))
                 }
@@ -143,18 +143,18 @@ fun MainTopBar(
 }
 
 /**
- * PattNG: the M chip of the global mirage-sni setting, as MahsaNG's F button is for fragment. Filled with the accent
- * while the setting is on, an outline while it is off; a tap opens [MirageSniDialog].
+ * PattNG: the M chip of the global Decoy222 setting, as MahsaNG's F button is for fragment. Filled with the accent
+ * while the setting is on, an outline while it is off; a tap opens [Decoy222Dialog].
  */
 @Composable
-fun MirageSniChip(enabled: Boolean, onClick: () -> Unit) {
+fun Decoy222Chip(enabled: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val colorSpec = tween<Color>(durationMillis = 220)
-    val background by animateColorAsState(if (enabled) colors.secondary else Color.Transparent, colorSpec, label = "mirageSniBackground")
-    val border by animateColorAsState(if (enabled) Color.Transparent else colors.onSurfaceVariant, colorSpec, label = "mirageSniBorder")
-    val letter by animateColorAsState(if (enabled) colors.onSecondary else colors.onSurfaceVariant, colorSpec, label = "mirageSniLetter")
-    val name = stringResource(R.string.acc_mirage_sni)
-    val state = stringResource(if (enabled) R.string.acc_mirage_sni_on else R.string.acc_mirage_sni_off)
+    val background by animateColorAsState(if (enabled) colors.secondary else Color.Transparent, colorSpec, label = "decoy222Background")
+    val border by animateColorAsState(if (enabled) Color.Transparent else colors.onSurfaceVariant, colorSpec, label = "decoy222Border")
+    val letter by animateColorAsState(if (enabled) colors.onSecondary else colors.onSurfaceVariant, colorSpec, label = "decoy222Letter")
+    val name = stringResource(R.string.acc_decoy222)
+    val state = stringResource(if (enabled) R.string.acc_decoy222_on else R.string.acc_decoy222_off)
     val shape = RoundedCornerShape(7.dp)
 
     IconButton(
@@ -176,7 +176,7 @@ fun MirageSniChip(enabled: Boolean, onClick: () -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = stringResource(R.string.mirage_sni_chip),
+                text = stringResource(R.string.decoy222_chip),
                 color = letter,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.labelLarge

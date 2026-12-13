@@ -232,13 +232,13 @@
     <string name="title_pref_mux_xudp_concurrency">XUDP bağlantıları (diapazon -1 ilə 1024 arası)</string>
     <string name="title_pref_mux_xudp_quic">Mux tunelində QUIC idarə edilməsi</string>
 
-    <string name="title_mirage_sni_settings">mirage-sni Tənzimləmələri</string>
-    <string name="title_pref_mirage_sni_enabled">mirage-sni funksiyasını aktivləşdir</string>
-    <string name="title_pref_mirage_sni_decoy">Saxta SNI</string>
-    <string name="acc_mirage_sni">mirage-sni</string>
-    <string name="acc_mirage_sni_on">Açıq</string>
-    <string name="acc_mirage_sni_off">Qapalı</string>
-    <string name="error_mirage_sni_decoy">chatgpt.com kimi bir host adından istifadə edin</string>
+    <string name="title_decoy222_settings">Decoy222 Tənzimləmələri</string>
+    <string name="title_pref_decoy222_enabled">Decoy222 funksiyasını aktivləşdir</string>
+    <string name="title_pref_decoy222_sni">Saxta SNI</string>
+    <string name="acc_decoy222">Decoy222</string>
+    <string name="acc_decoy222_on">Açıq</string>
+    <string name="acc_decoy222_off">Qapalı</string>
+    <string name="error_decoy222_sni">chatgpt.com kimi bir host adından istifadə edin</string>
     <string-array name="mux_xudp_quic_entries">
         <item>rədd et</item>
         <item>icazə ver</item>

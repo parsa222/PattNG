@@ -4,7 +4,7 @@ import android.content.Context
 import com.tencent.mmkv.MMKV
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.core.CoreOutboundBuilderTest.Companion.DEFAULT_DECOY222
-import com.v2ray.ang.core.CoreOutboundBuilderTest.Companion.withMirageSniSettings
+import com.v2ray.ang.core.CoreOutboundBuilderTest.Companion.withDecoy222Settings
 import com.v2ray.ang.dto.CoreConfigContext
 import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.entities.ProfileEntry
@@ -140,7 +140,7 @@ class CoreConfigManagerTest {
     }
 
     @Test
-    fun onlyTheLastChainHopKeepsTheGlobalDecoy222DialMode() = withMirageSniSettings {
+    fun onlyTheLastChainHopKeepsTheGlobalDecoy222DialMode() = withDecoy222Settings {
         fun tlsHop(name: String, mode: String? = null) = ProfileItem.create(EConfigType.VLESS).apply {
             remarks = name
             network = "tcp"
@@ -176,7 +176,7 @@ class CoreConfigManagerTest {
     }
 
     @Test
-    fun aLatencyTestConfigCarriesNoGlobalDecoy222DialModeWhileTheSessionOneDoes() = withMirageSniSettings {
+    fun aLatencyTestConfigCarriesNoGlobalDecoy222DialModeWhileTheSessionOneDoes() = withDecoy222Settings {
         fun tlsProfile(mode: String?) = ProfileItem.create(EConfigType.VLESS).apply {
             network = "tcp"
             server = "192.0.2.1"
@@ -211,7 +211,7 @@ class CoreConfigManagerTest {
     }
 
     @Test
-    fun anAetherLatencyTestExitKeepsOnlyAProfileOwnedDecoy222DialMode() = withMirageSniSettings {
+    fun anAetherLatencyTestExitKeepsOnlyAProfileOwnedDecoy222DialMode() = withDecoy222Settings {
         fun dialModeInExit(own: String?, forLatencyTest: Boolean = true): String? {
             val profile = ProfileItem.create(EConfigType.VLESS).apply {
                 server = "192.0.2.1"

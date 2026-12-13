@@ -108,8 +108,8 @@ class MainViewModel(
             selectedGuid = getSelectServer(),
             confirmRemove = getConfirmRemove(),
             doubleColumnDisplay = getDoubleColumnDisplay(),
-            mirageSniEnabled = dataSource.getMirageSniEnabled(),
-            mirageSniDecoy = dataSource.getMirageSniDecoy(),
+            decoy222Enabled = dataSource.getDecoy222Enabled(),
+            decoy222Sni = dataSource.getDecoy222Sni(),
             searchQuery = savedStateHandle[SEARCH_QUERY_KEY] ?: ""
         )
     )
@@ -376,9 +376,9 @@ class MainViewModel(
             is MainAction.RemoveServer -> removeServerAndRefresh(action.guid)
             is MainAction.MoveServer -> moveServer(action.groupId, action.fromGuid, action.toGuid)
             is MainAction.Search -> filterConfig(action.query)
-            is MainAction.SetMirageSni -> {
-                dataSource.setMirageSni(action.enabled, action.decoy)
-                _uiState.update { it.copy(mirageSniEnabled = action.enabled, mirageSniDecoy = action.decoy) }
+            is MainAction.SetDecoy222 -> {
+                dataSource.setDecoy222(action.enabled, action.decoy)
+                _uiState.update { it.copy(decoy222Enabled = action.enabled, decoy222Sni = action.decoy) }
             }
             is MainAction.ImportBatchConfig -> importBatchConfig(action.configText)
             MainAction.ImportClipboard -> importClipboardAsync()
@@ -437,8 +437,8 @@ class MainViewModel(
             it.copy(
                 confirmRemove = getConfirmRemove(),
                 doubleColumnDisplay = getDoubleColumnDisplay(),
-                mirageSniEnabled = dataSource.getMirageSniEnabled(),
-                mirageSniDecoy = dataSource.getMirageSniDecoy()
+                decoy222Enabled = dataSource.getDecoy222Enabled(),
+                decoy222Sni = dataSource.getDecoy222Sni()
             )
         }
     }

@@ -100,15 +100,15 @@ class MainViewModelServersChangedTest {
         override fun getConfirmRemove() = false
         override fun getDoubleColumnDisplay() = false
 
-        /** The global mirage-sni setting as stored, and the writes of it, as the enabled flag and the decoy. */
+        /** The global Decoy222 setting as stored, and the writes of it, as the enabled flag and the decoy. */
         @Volatile
-        var mirageSni = false to AppConfig.DEFAULT_MIRAGE_SNI_DECOY
-        val mirageSniWrites: MutableList<Pair<Boolean, String>> = Collections.synchronizedList(mutableListOf())
-        override fun getMirageSniEnabled() = mirageSni.first
-        override fun getMirageSniDecoy() = mirageSni.second
-        override fun setMirageSni(enabled: Boolean, decoy: String) {
-            mirageSni = enabled to decoy
-            mirageSniWrites += enabled to decoy
+        var decoy222 = false to AppConfig.DEFAULT_DECOY222_SNI
+        val decoy222Writes: MutableList<Pair<Boolean, String>> = Collections.synchronizedList(mutableListOf())
+        override fun getDecoy222Enabled() = decoy222.first
+        override fun getDecoy222Sni() = decoy222.second
+        override fun setDecoy222(enabled: Boolean, decoy: String) {
+            decoy222 = enabled to decoy
+            decoy222Writes += enabled to decoy
         }
         override fun getStringArray(resId: Int) = emptyList<String>()
         override fun getSubscriptions() = buildList {
@@ -573,34 +573,34 @@ class MainViewModelServersChangedTest {
     }
 
     @Test
-    fun theMirageSniSettingStartsAsStoredAndASetActionStoresAndShowsIt() = runBlocking {
+    fun theDecoy222SettingStartsAsStoredAndASetActionStoresAndShowsIt() = runBlocking {
         val source = FakeSource()
-        source.mirageSni = true to "hcaptcha.com"
+        source.decoy222 = true to "hcaptcha.com"
         val viewModel = MainViewModel(mock<Application>(), SavedStateHandle(), source)
-        assertEquals(true, viewModel.uiState.value.mirageSniEnabled)
-        assertEquals("hcaptcha.com", viewModel.uiState.value.mirageSniDecoy)
+        assertEquals(true, viewModel.uiState.value.decoy222Enabled)
+        assertEquals("hcaptcha.com", viewModel.uiState.value.decoy222Sni)
 
-        viewModel.onAction(MainAction.SetMirageSni(false, "example.org"))
+        viewModel.onAction(MainAction.SetDecoy222(false, "example.org"))
 
-        assertEquals(listOf(false to "example.org"), source.mirageSniWrites.toList())
-        assertEquals(false, viewModel.uiState.value.mirageSniEnabled)
-        assertEquals("example.org", viewModel.uiState.value.mirageSniDecoy)
+        assertEquals(listOf(false to "example.org"), source.decoy222Writes.toList())
+        assertEquals(false, viewModel.uiState.value.decoy222Enabled)
+        assertEquals("example.org", viewModel.uiState.value.decoy222Sni)
     }
 
     @Test
-    fun refreshingTheUiSettingsReadsAMirageSniChangeMadeAwayFromTheScreen() = runBlocking {
+    fun refreshingTheUiSettingsReadsADecoy222ChangeMadeAwayFromTheScreen() = runBlocking {
         val source = FakeSource()
         val viewModel = MainViewModel(mock<Application>(), SavedStateHandle(), source)
-        assertEquals(false, viewModel.uiState.value.mirageSniEnabled)
-        assertEquals("chatgpt.com", viewModel.uiState.value.mirageSniDecoy)
+        assertEquals(false, viewModel.uiState.value.decoy222Enabled)
+        assertEquals("chatgpt.com", viewModel.uiState.value.decoy222Sni)
 
         // As the TV settings form writes it.
-        source.mirageSni = true to "hcaptcha.com"
+        source.decoy222 = true to "hcaptcha.com"
         viewModel.refreshUiSettings()
 
-        assertEquals(true, viewModel.uiState.value.mirageSniEnabled)
-        assertEquals("hcaptcha.com", viewModel.uiState.value.mirageSniDecoy)
-        assertEquals(emptyList<Pair<Boolean, String>>(), source.mirageSniWrites.toList())
+        assertEquals(true, viewModel.uiState.value.decoy222Enabled)
+        assertEquals("hcaptcha.com", viewModel.uiState.value.decoy222Sni)
+        assertEquals(emptyList<Pair<Boolean, String>>(), source.decoy222Writes.toList())
     }
 
     private fun MainViewModel.shownServers(groupId: String = SUB) = serverGroupState(groupId).value.servers.map(ServersCache::guid)

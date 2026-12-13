@@ -602,7 +602,7 @@ class CoreOutboundBuilderTest {
         assertNull(CoreOutboundBuilder.convert(aether)?.streamSettings?.sockopt?.tcpUserTimeout)
     }
 
-    private fun convertMirageProfile(
+    private fun convertDecoy222Profile(
         network: String = "tcp",
         security: String = AppConfig.TLS,
         alpn: String? = null,
@@ -621,53 +621,53 @@ class CoreOutboundBuilderTest {
     })).streamSettings!!
 
     @Test
-    fun mirageSniDecoyNormalizesHostNamesAndDefaultsBlankInput() {
-        assertEquals("chatgpt.com", CoreOutboundBuilder.mirageSniDecoyOrNull("chatgpt.com"))
-        assertEquals("hcaptcha.com", CoreOutboundBuilder.mirageSniDecoyOrNull(" hcaptcha.com. "))
+    fun decoy222SniNormalizesHostNamesAndDefaultsBlankInput() {
+        assertEquals("chatgpt.com", CoreOutboundBuilder.decoy222SniOrNull("chatgpt.com"))
+        assertEquals("hcaptcha.com", CoreOutboundBuilder.decoy222SniOrNull(" hcaptcha.com. "))
         for (raw in listOf("", "   ", null)) {
-            assertEquals("chatgpt.com", CoreOutboundBuilder.mirageSniDecoyOrNull(raw), raw.toString())
+            assertEquals("chatgpt.com", CoreOutboundBuilder.decoy222SniOrNull(raw), raw.toString())
         }
     }
 
     @Test
-    fun mirageSniDecoyRejectsIpLiteralsAndMalformedHostNames() {
+    fun decoy222SniRejectsIpLiteralsAndMalformedHostNames() {
         val maxLengthName = List(3) { "a".repeat(63) }.joinToString(".") + "." + "b".repeat(61)
-        assertEquals(maxLengthName, CoreOutboundBuilder.mirageSniDecoyOrNull(maxLengthName))
+        assertEquals(maxLengthName, CoreOutboundBuilder.decoy222SniOrNull(maxLengthName))
         for (raw in listOf("1.2.3.4", "::1", "a_b.com", "-a.com", "a..b", "chatgpt.com..", maxLengthName + "b")) {
-            assertNull(CoreOutboundBuilder.mirageSniDecoyOrNull(raw), raw)
+            assertNull(CoreOutboundBuilder.decoy222SniOrNull(raw), raw)
         }
     }
 
     @Test
-    fun globalMirageSniDefaultsToOff() {
-        val stream = convertMirageProfile()
+    fun globalDecoy222DefaultsToOff() {
+        val stream = convertDecoy222Profile()
         assertNull(stream.sockopt?.dialMode)
         assertNull(stream.finalmask)
     }
 
     @Test
-    fun globalMirageSniAddsTheDefaultDialModeWhateverTheSecurityOrTransport() = withMirageSniSettings {
+    fun globalDecoy222AddsTheDefaultDialModeWhateverTheSecurityOrTransport() = withDecoy222Settings {
         // The core decides whether there is a TCP ClientHello to act on.
-        val plainTcp = convertMirageProfile(security = "none")
+        val plainTcp = convertDecoy222Profile(security = "none")
         assertEquals(DEFAULT_DECOY222, plainTcp.sockopt?.dialMode)
         assertNull(plainTcp.finalmask)
-        assertEquals(DEFAULT_DECOY222, convertMirageProfile("ws", AppConfig.TLS).sockopt?.dialMode)
-        assertEquals(DEFAULT_DECOY222, convertMirageProfile(security = AppConfig.REALITY).sockopt?.dialMode)
-        assertEquals(DEFAULT_DECOY222, convertMirageProfile("xhttp", alpn = "h3").sockopt?.dialMode)
-        assertEquals(DEFAULT_DECOY222, convertMirageProfile("xhttp", alpn = " h3 , ").sockopt?.dialMode)
+        assertEquals(DEFAULT_DECOY222, convertDecoy222Profile("ws", AppConfig.TLS).sockopt?.dialMode)
+        assertEquals(DEFAULT_DECOY222, convertDecoy222Profile(security = AppConfig.REALITY).sockopt?.dialMode)
+        assertEquals(DEFAULT_DECOY222, convertDecoy222Profile("xhttp", alpn = "h3").sockopt?.dialMode)
+        assertEquals(DEFAULT_DECOY222, convertDecoy222Profile("xhttp", alpn = " h3 , ").sockopt?.dialMode)
         for (network in listOf("raw", "tcp", "ws", "httpupgrade", "grpc", "xhttp", "quic", "http", "masque", "xdrive")) {
-            assertEquals(DEFAULT_DECOY222, convertMirageProfile(network).sockopt?.dialMode, network)
-            assertEquals(DEFAULT_DECOY222, convertMirageProfile(network, security = "none").sockopt?.dialMode, "$network, no security")
+            assertEquals(DEFAULT_DECOY222, convertDecoy222Profile(network).sockopt?.dialMode, network)
+            assertEquals(DEFAULT_DECOY222, convertDecoy222Profile(network, security = "none").sockopt?.dialMode, "$network, no security")
         }
     }
 
     @Test
-    fun globalMirageSniLeavesGeneratedFinalMasksUnchanged() {
-        val kcpMask = checkNotNull(convertMirageProfile("kcp").finalmask)
-        val hysteriaMask = checkNotNull(convertMirageProfile(type = EConfigType.HYSTERIA2).finalmask)
-        withMirageSniSettings {
-            val kcp = convertMirageProfile("kcp")
-            val hysteria = convertMirageProfile(type = EConfigType.HYSTERIA2)
+    fun globalDecoy222LeavesGeneratedFinalMasksUnchanged() {
+        val kcpMask = checkNotNull(convertDecoy222Profile("kcp").finalmask)
+        val hysteriaMask = checkNotNull(convertDecoy222Profile(type = EConfigType.HYSTERIA2).finalmask)
+        withDecoy222Settings {
+            val kcp = convertDecoy222Profile("kcp")
+            val hysteria = convertDecoy222Profile(type = EConfigType.HYSTERIA2)
             assertEquals(kcpMask, kcp.finalmask)
             assertEquals(hysteriaMask, hysteria.finalmask)
             assertEquals(DEFAULT_DECOY222, kcp.sockopt?.dialMode)
@@ -676,33 +676,33 @@ class CoreOutboundBuilderTest {
     }
 
     @Test
-    fun globalMirageSniKeepsTheProfilesOwnFinalMask() = withMirageSniSettings {
+    fun globalDecoy222KeepsTheProfilesOwnFinalMask() = withDecoy222Settings {
         val own = """{"tcp":[{"type":"fragment","settings":{"packets":"tlshello"}}]}"""
-        val stream = convertMirageProfile(finalMask = own)
+        val stream = convertDecoy222Profile(finalMask = own)
         assertEquals(JsonUtil.parseString(own), stream.finalmask)
         assertEquals(DEFAULT_DECOY222, stream.sockopt?.dialMode)
     }
 
     @Test
-    fun globalMirageSniSkipsAnAetherProfile() = withMirageSniSettings {
-        val stream = convertMirageProfile(type = EConfigType.AETHER)
+    fun globalDecoy222SkipsAnAetherProfile() = withDecoy222Settings {
+        val stream = convertDecoy222Profile(type = EConfigType.AETHER)
         assertNull(stream.sockopt?.dialMode)
         assertNull(stream.finalmask)
     }
 
     @Test
-    fun globalMirageSniReplacesAProfileOobOrTtlDialModeButKeepsItsDecoy222() = withMirageSniSettings {
+    fun globalDecoy222ReplacesAProfileOobOrTtlDialModeButKeepsItsDecoy222() = withDecoy222Settings {
         // The core refuses Decoy222 beside oob or ttl, so the switch wins over them.
-        assertEquals(DEFAULT_DECOY222, convertMirageProfile(dialMode = "oob.0").sockopt?.dialMode)
-        assertEquals(DEFAULT_DECOY222, convertMirageProfile(dialMode = "ttl.1,10").sockopt?.dialMode)
+        assertEquals(DEFAULT_DECOY222, convertDecoy222Profile(dialMode = "oob.0").sockopt?.dialMode)
+        assertEquals(DEFAULT_DECOY222, convertDecoy222Profile(dialMode = "ttl.1,10").sockopt?.dialMode)
         val own = "Decoy222.fullhello.auto.example.com"
-        assertEquals(own, convertMirageProfile(dialMode = own).sockopt?.dialMode)
+        assertEquals(own, convertDecoy222Profile(dialMode = own).sockopt?.dialMode)
         // A blank dialMode is none, as applyDialMode reads it.
-        assertEquals(DEFAULT_DECOY222, convertMirageProfile(dialMode = " ").sockopt?.dialMode)
+        assertEquals(DEFAULT_DECOY222, convertDecoy222Profile(dialMode = " ").sockopt?.dialMode)
     }
 
     @Test
-    fun removingGlobalMirageSniGivesBackTheDialModeItReplaced() = withMirageSniSettings {
+    fun removingGlobalDecoy222GivesBackTheDialModeItReplaced() = withDecoy222Settings {
         val outbound = checkNotNull(CoreOutboundBuilder.convert(ProfileItem.create(EConfigType.VLESS).apply {
             server = "192.0.2.1"
             serverPort = "443"
@@ -711,13 +711,13 @@ class CoreOutboundBuilderTest {
             dialMode = "oob.0"
         }))
         assertEquals(DEFAULT_DECOY222, outbound.streamSettings?.sockopt?.dialMode)
-        CoreOutboundBuilder.removeGlobalMirageSni(outbound)
+        CoreOutboundBuilder.removeGlobalDecoy222(outbound)
         assertEquals("oob.0", outbound.streamSettings?.sockopt?.dialMode)
         assertFalse(JsonUtil.toJson(outbound).contains("globalDecoy222"))
     }
 
     @Test
-    fun globalMirageSniLeavesAWireguardOutboundWithoutStreamSettings() = withMirageSniSettings {
+    fun globalDecoy222LeavesAWireguardOutboundWithoutStreamSettings() = withDecoy222Settings {
         // WireGuard runs over UDP; leave its missing stream settings alone.
         val wireguard = ProfileItem.create(EConfigType.WIREGUARD).apply {
             server = "192.0.2.1"
@@ -729,20 +729,20 @@ class CoreOutboundBuilderTest {
     }
 
     @Test
-    fun globalMirageSniTrimsTheDecoyAndFallsBackForBlankOrInvalidValues() {
-        withMirageSniSettings(" hcaptcha.com ") {
-            assertEquals("Decoy222.auto.hcaptcha.com", convertMirageProfile().sockopt?.dialMode)
+    fun globalDecoy222TrimsTheDecoyAndFallsBackForBlankOrInvalidValues() {
+        withDecoy222Settings(" hcaptcha.com ") {
+            assertEquals("Decoy222.auto.hcaptcha.com", convertDecoy222Profile().sockopt?.dialMode)
         }
-        withMirageSniSettings(" ") {
-            assertEquals(DEFAULT_DECOY222, convertMirageProfile().sockopt?.dialMode)
+        withDecoy222Settings(" ") {
+            assertEquals(DEFAULT_DECOY222, convertDecoy222Profile().sockopt?.dialMode)
         }
         for (invalid in listOf(
             "bad name", "https://example.com", "192.0.2.1", "bad..name", "éxample.com", "a".repeat(64) + ".com",
             ".", "a..b", "chatgpt.com..", "192.0.2.1.",
         )) {
             mockStatic(Log::class.java).use { log ->
-                withMirageSniSettings(invalid) {
-                    assertEquals(DEFAULT_DECOY222, convertMirageProfile().sockopt?.dialMode, invalid)
+                withDecoy222Settings(invalid) {
+                    assertEquals(DEFAULT_DECOY222, convertDecoy222Profile().sockopt?.dialMode, invalid)
                     log.verify { Log.println(eq(Log.WARN), eq(AppConfig.TAG), any()) }
                 }
             }
@@ -750,86 +750,86 @@ class CoreOutboundBuilderTest {
     }
 
     @Test
-    fun removingGlobalMirageSniPreservesOtherSockoptFields() = withMirageSniSettings {
+    fun removingGlobalDecoy222PreservesOtherSockoptFields() = withDecoy222Settings {
         val profile = ProfileItem.create(EConfigType.VLESS)
         val stream = OutboundBean.StreamSettingsBean()
         val outbound = OutboundBean(protocol = "vless", streamSettings = stream)
         val sockopt = outbound.ensureSockopt().apply { tcpUserTimeout = 10000 }
-        CoreOutboundBuilder.applyGlobalMirageSni(outbound, profile)
+        CoreOutboundBuilder.applyGlobalDecoy222(outbound, profile)
         assertEquals(DEFAULT_DECOY222, stream.sockopt?.dialMode)
         assertEquals(10000, stream.sockopt?.tcpUserTimeout)
 
         sockopt.dialerProxy = "next"
-        CoreOutboundBuilder.removeGlobalMirageSni(outbound)
+        CoreOutboundBuilder.removeGlobalDecoy222(outbound)
         assertEquals(OutboundBean.StreamSettingsBean.SockoptBean(tcpUserTimeout = 10000, dialerProxy = "next"), stream.sockopt)
     }
 
     @Test
-    fun removingGlobalMirageSniDropsOnlyTheEmptySockoptItCreated() = withMirageSniSettings {
+    fun removingGlobalDecoy222DropsOnlyTheEmptySockoptItCreated() = withDecoy222Settings {
         val profile = ProfileItem.create(EConfigType.VLESS)
         val stream = OutboundBean.StreamSettingsBean()
         val outbound = OutboundBean(protocol = "vless", streamSettings = stream)
-        CoreOutboundBuilder.applyGlobalMirageSni(outbound, profile)
+        CoreOutboundBuilder.applyGlobalDecoy222(outbound, profile)
         assertEquals(DEFAULT_DECOY222, stream.sockopt?.dialMode)
-        CoreOutboundBuilder.removeGlobalMirageSni(outbound)
+        CoreOutboundBuilder.removeGlobalDecoy222(outbound)
         assertNull(stream.sockopt)
 
         val existing = outbound.ensureSockopt()
-        CoreOutboundBuilder.applyGlobalMirageSni(outbound, profile)
-        CoreOutboundBuilder.removeGlobalMirageSni(outbound)
+        CoreOutboundBuilder.applyGlobalDecoy222(outbound, profile)
+        CoreOutboundBuilder.removeGlobalDecoy222(outbound)
         assertSame(existing, stream.sockopt)
         assertNull(existing.dialMode)
     }
 
     @Test
-    fun removingGlobalMirageSniKeepsAReplacementDialMode() = withMirageSniSettings {
+    fun removingGlobalDecoy222KeepsAReplacementDialMode() = withDecoy222Settings {
         val profile = ProfileItem.create(EConfigType.VLESS)
         val stream = OutboundBean.StreamSettingsBean()
         val outbound = OutboundBean(protocol = "vless", streamSettings = stream)
-        CoreOutboundBuilder.applyGlobalMirageSni(outbound, profile)
+        CoreOutboundBuilder.applyGlobalDecoy222(outbound, profile)
         assertEquals(DEFAULT_DECOY222, stream.sockopt?.dialMode)
         outbound.ensureSockopt().dialMode = "oob.0"
-        CoreOutboundBuilder.removeGlobalMirageSni(outbound)
+        CoreOutboundBuilder.removeGlobalDecoy222(outbound)
         assertEquals("oob.0", stream.sockopt?.dialMode)
     }
 
     @Test
-    fun globalMirageSniSerializesTheDialModeButNotItsMarker() = withMirageSniSettings {
+    fun globalDecoy222SerializesTheDialModeButNotItsMarker() = withDecoy222Settings {
         val profile = ProfileItem.create(EConfigType.VLESS)
         val outbound = OutboundBean(protocol = "vless", streamSettings = OutboundBean.StreamSettingsBean())
-        CoreOutboundBuilder.applyGlobalMirageSni(outbound, profile)
+        CoreOutboundBuilder.applyGlobalDecoy222(outbound, profile)
         val json = JsonUtil.toJson(outbound)
         assertEquals(DEFAULT_DECOY222, JsonUtil.parseString(json)!!.getAsJsonObject("streamSettings").getAsJsonObject("sockopt")?.get("dialMode")?.asString)
         assertFalse(json.contains("globalDecoy222"))
     }
 
     @Test
-    fun globalMirageSniWritesTheDecoyWithoutItsOneTrailingDot() {
-        withMirageSniSettings("chatgpt.com.") {
-            assertEquals(DEFAULT_DECOY222, convertMirageProfile().sockopt?.dialMode)
+    fun globalDecoy222WritesTheDecoyWithoutItsOneTrailingDot() {
+        withDecoy222Settings("chatgpt.com.") {
+            assertEquals(DEFAULT_DECOY222, convertDecoy222Profile().sockopt?.dialMode)
         }
-        withMirageSniSettings(" hcaptcha.com. ") {
-            assertEquals("Decoy222.auto.hcaptcha.com", convertMirageProfile().sockopt?.dialMode)
+        withDecoy222Settings(" hcaptcha.com. ") {
+            assertEquals("Decoy222.auto.hcaptcha.com", convertDecoy222Profile().sockopt?.dialMode)
         }
     }
 
     companion object {
         internal const val DEFAULT_DECOY222 = "Decoy222.auto.chatgpt.com"
-        private const val MIRAGE_ENABLED = "pref_mirage_sni_enabled"
-        private const val MIRAGE_DECOY = "pref_mirage_sni_decoy"
+        private const val DECOY222_ENABLED = "pref_mirage_sni_enabled"
+        private const val DECOY222_SNI = "pref_mirage_sni_decoy"
 
-        internal fun withMirageSniSettings(decoy: String? = null, block: () -> Unit) {
+        internal fun withDecoy222Settings(decoy: String? = null, block: () -> Unit) {
             // MmkvManager keeps the mock of whichever test class bound it first in a lazy property for the whole JVM,
             // so stub that store, not this class's own: CoreConfigManagerTest shares this helper in any class order.
             val delegate = MmkvManager::class.java.getDeclaredField("settingsStorage\$delegate").apply { isAccessible = true }
             val store = (delegate.get(MmkvManager) as Lazy<*>).value as MMKV
-            doReturn(true).whenever(store).decodeBool(MIRAGE_ENABLED, false)
-            doReturn(decoy ?: "chatgpt.com").whenever(store).decodeString(MIRAGE_DECOY, "chatgpt.com")
+            doReturn(true).whenever(store).decodeBool(DECOY222_ENABLED, false)
+            doReturn(decoy ?: "chatgpt.com").whenever(store).decodeString(DECOY222_SNI, "chatgpt.com")
             try {
                 block()
             } finally {
-                doReturn(false).whenever(store).decodeBool(MIRAGE_ENABLED, false)
-                doReturn("chatgpt.com").whenever(store).decodeString(MIRAGE_DECOY, "chatgpt.com")
+                doReturn(false).whenever(store).decodeBool(DECOY222_ENABLED, false)
+                doReturn("chatgpt.com").whenever(store).decodeString(DECOY222_SNI, "chatgpt.com")
             }
         }
 

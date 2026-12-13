@@ -466,7 +466,7 @@ object CoreConfigManager {
             if (i == aetherHop) continue
             chainOutbounds[i].ensureSockopt().dialerProxy = chainOutbounds[i + 1].tag
             // A hop dialed through another outbound has no raw socket for the global decoy.
-            CoreOutboundBuilder.removeGlobalMirageSni(chainOutbounds[i])
+            CoreOutboundBuilder.removeGlobalDecoy222(chainOutbounds[i])
         }
 
         if (prepend) {
@@ -598,7 +598,7 @@ object CoreConfigManager {
      */
     internal fun trimOutboundsForSpeedtest(outbounds: List<V2rayConfig.OutboundBean>) {
         outbounds.forEach { outbound ->
-            CoreOutboundBuilder.removeGlobalMirageSni(outbound)
+            CoreOutboundBuilder.removeGlobalDecoy222(outbound)
             // xdrive outbounds keep their mux: Xray-core refuses to load them without Mux.Cool.
             if (outbound.streamSettings?.network != NetworkType.XDRIVE.type) outbound.mux = null
             outbound.targetStrategy = null

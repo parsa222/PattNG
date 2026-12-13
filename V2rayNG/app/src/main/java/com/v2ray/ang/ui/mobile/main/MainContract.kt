@@ -36,9 +36,9 @@ data class MainUiState(
     val confirmRemove: Boolean = false,
     val doubleColumnDisplay: Boolean = false,
 
-    /** PattNG: the global mirage-sni setting the top bar's M chip shows and its dialog edits, see [MainAction.SetMirageSni]. */
-    val mirageSniEnabled: Boolean = false,
-    val mirageSniDecoy: String = AppConfig.DEFAULT_MIRAGE_SNI_DECOY,
+    /** PattNG: the global Decoy222 setting the top bar's M chip shows and its dialog edits, see [MainAction.SetDecoy222]. */
+    val decoy222Enabled: Boolean = false,
+    val decoy222Sni: String = AppConfig.DEFAULT_DECOY222_SNI,
     val shareQRCodeBitmap: Bitmap? = null,
     /**
      * PattNG: a move of a profile the storage refused, still to be told, by a number of its own, so that a refusal set
@@ -95,8 +95,8 @@ sealed interface MainAction {
 
     data class ImportBatchConfig(val configText: String) : MainAction
 
-    /** PattNG: the M chip's dialog saved the global mirage-sni setting; [decoy] is already a valid name, see [mirageSniNeedsRestart]. */
-    data class SetMirageSni(val enabled: Boolean, val decoy: String) : MainAction
+    /** PattNG: the M chip's dialog saved the global Decoy222 setting; [decoy] is already a valid name, see [decoy222NeedsRestart]. */
+    data class SetDecoy222(val enabled: Boolean, val decoy: String) : MainAction
 
     data class LocateHandled(val target: LocateTarget) : MainAction
     data object Exit : MainAction
@@ -105,8 +105,8 @@ sealed interface MainAction {
     data class MoveRefusalShown(val refusal: Int) : MainAction
 }
 
-/** PattNG: whether a running core must restart to act on a new global mirage-sni setting; the decoy counts only while on. */
-internal fun mirageSniNeedsRestart(oldEnabled: Boolean, oldDecoy: String, enabled: Boolean, decoy: String): Boolean =
+/** PattNG: whether a running core must restart to act on a new global Decoy222 setting; the decoy counts only while on. */
+internal fun decoy222NeedsRestart(oldEnabled: Boolean, oldDecoy: String, enabled: Boolean, decoy: String): Boolean =
     enabled != oldEnabled || (enabled && decoy != oldDecoy)
 
 /**

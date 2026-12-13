@@ -35,30 +35,30 @@ import com.v2ray.ang.R
 import com.v2ray.ang.core.CoreOutboundBuilder
 
 /**
- * PattNG: the global mirage-sni setting, as the M chip of the top bar opens it: the switch and the decoy SNI. [decoy] is
- * what is stored; [onConfirm] gets the setting and a decoy the core takes, see [CoreOutboundBuilder.mirageSniDecoyOrNull].
+ * PattNG: the global Decoy222 setting, as the M chip of the top bar opens it: the switch and the decoy SNI. [decoy] is
+ * what is stored; [onConfirm] gets the setting and a decoy the core takes, see [CoreOutboundBuilder.decoy222SniOrNull].
  * OK waits for a valid decoy while the switch is on.
  */
 @Composable
-fun MirageSniDialog(
+fun Decoy222Dialog(
     enabled: Boolean,
     decoy: String,
     onConfirm: (enabled: Boolean, decoy: String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var on by rememberSaveable { mutableStateOf(enabled) }
-    var draft by rememberSaveable { mutableStateOf(decoy.ifBlank { AppConfig.DEFAULT_MIRAGE_SNI_DECOY }) }
-    val valid = CoreOutboundBuilder.mirageSniDecoyOrNull(draft)
+    var draft by rememberSaveable { mutableStateOf(decoy.ifBlank { AppConfig.DEFAULT_DECOY222_SNI }) }
+    val valid = CoreOutboundBuilder.decoy222SniOrNull(draft)
     val showError = on && valid == null
     val confirm = {
-        onConfirm(on, valid ?: AppConfig.DEFAULT_MIRAGE_SNI_DECOY)
+        onConfirm(on, valid ?: AppConfig.DEFAULT_DECOY222_SNI)
         onDismiss()
     }
     val secondary = MaterialTheme.colorScheme.secondary
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.title_mirage_sni_settings)) },
+        title = { Text(stringResource(R.string.title_decoy222_settings)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
@@ -69,7 +69,7 @@ fun MirageSniDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(R.string.title_pref_mirage_sni_enabled),
+                        text = stringResource(R.string.title_pref_decoy222_enabled),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyLarge
                     )
@@ -87,11 +87,11 @@ fun MirageSniDialog(
                     onValueChange = { draft = it },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = on,
-                    label = { Text(stringResource(R.string.title_pref_mirage_sni_decoy)) },
-                    placeholder = { Text(AppConfig.DEFAULT_MIRAGE_SNI_DECOY) },
+                    label = { Text(stringResource(R.string.title_pref_decoy222_sni)) },
+                    placeholder = { Text(AppConfig.DEFAULT_DECOY222_SNI) },
                     isError = showError,
                     supportingText = if (showError) {
-                        { Text(stringResource(R.string.error_mirage_sni_decoy)) }
+                        { Text(stringResource(R.string.error_decoy222_sni)) }
                     } else null,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(

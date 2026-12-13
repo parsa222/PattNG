@@ -21,7 +21,7 @@ import com.v2ray.ang.util.Utils
  */
 object CoreOutboundBuilder {
 
-    private val mirageSniDomainLabel = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
+    private val decoy222DomainLabel = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
 
     /** Dispatches a profile to protocol-specific outbound builder. */
     fun convert(profileItem: ProfileItem): OutboundBean? {
@@ -49,7 +49,7 @@ object CoreOutboundBuilder {
         applyTargetStrategy(outbound, profileItem)
         val ret = updateOutboundWithGlobalSettings(outbound)
         if (!ret) return null
-        applyGlobalMirageSni(outbound, profileItem)
+        applyGlobalDecoy222(outbound, profileItem)
         return outbound
     }
 
@@ -59,15 +59,15 @@ object CoreOutboundBuilder {
      * keeps a profile's own Decoy222. An Aether outbound only dials loopback.
      * WireGuard outbounds without stream settings stay that way.
      */
-    internal fun applyGlobalMirageSni(outbound: OutboundBean, profileItem: ProfileItem) {
-        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_MIRAGE_SNI_ENABLED, false)) return
+    internal fun applyGlobalDecoy222(outbound: OutboundBean, profileItem: ProfileItem) {
+        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_DECOY222_ENABLED, false)) return
         // A profile's own Decoy222 wins; its oob or ttl gives way, as the core refuses them beside Decoy222.
         val own = profileItem.dialMode.nullIfBlank()
         if (own?.contains("decoy222", ignoreCase = true) == true || profileItem.configType == EConfigType.AETHER) return
         val stream = outbound.streamSettings ?: return
 
-        val decoy = mirageSniDecoyOrNull(MmkvManager.decodeSettingsString(AppConfig.PREF_MIRAGE_SNI_DECOY, AppConfig.DEFAULT_MIRAGE_SNI_DECOY))
-            ?: AppConfig.DEFAULT_MIRAGE_SNI_DECOY.also { LogUtil.w(AppConfig.TAG, "Invalid global mirage-sni decoy SNI; using the default") }
+        val decoy = decoy222SniOrNull(MmkvManager.decodeSettingsString(AppConfig.PREF_DECOY222_SNI, AppConfig.DEFAULT_DECOY222_SNI))
+            ?: AppConfig.DEFAULT_DECOY222_SNI.also { LogUtil.w(AppConfig.TAG, "Invalid global Decoy222 decoy SNI; using the default") }
         val createdSockopt = stream.sockopt == null
         val sockopt = outbound.ensureSockopt()
         val dialMode = "Decoy222.auto.$decoy"
@@ -82,13 +82,13 @@ object CoreOutboundBuilder {
      * it is no valid host name. The core refuses a trailing dot and takes ASCII names only, so the DNS labels are
      * checked and IP literals are rejected.
      */
-    internal fun mirageSniDecoyOrNull(raw: String?): String? {
-        val decoy = (raw?.trim().nullIfBlank() ?: AppConfig.DEFAULT_MIRAGE_SNI_DECOY).removeSuffix(".")
-        val valid = decoy.length <= 253 && !isNetipAddress(decoy) && decoy.split('.').all(mirageSniDomainLabel::matches)
+    internal fun decoy222SniOrNull(raw: String?): String? {
+        val decoy = (raw?.trim().nullIfBlank() ?: AppConfig.DEFAULT_DECOY222_SNI).removeSuffix(".")
+        val valid = decoy.length <= 253 && !isNetipAddress(decoy) && decoy.split('.').all(decoy222DomainLabel::matches)
         return decoy.takeIf { valid }
     }
 
-    internal fun removeGlobalMirageSni(outbound: OutboundBean) {
+    internal fun removeGlobalDecoy222(outbound: OutboundBean) {
         val stream = outbound.streamSettings ?: return
         val sockopt = stream.sockopt ?: return
         val addedDialMode = sockopt.globalDecoy222DialMode ?: return
